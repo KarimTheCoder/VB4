@@ -1,0 +1,14 @@
+# Project exclude paths
+/.gradle/
+/build/
+/local.properties
+/keystore.properties
+*.jks
+*.keystore
+*.iml
+.idea/
+*.log
+.DS_Store
+/captures
+.externalNativeBuild
+.cxx

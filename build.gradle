@@ -2,7 +2,7 @@
 
 buildscript {
     ext {
-        agp_version = '8.1.2'
+        agp_version = '8.9.1'
     }
     repositories {
         mavenCentral()
@@ -33,6 +33,9 @@ allprojects {
 
         mavenCentral()
         google()
+        maven {
+            url 'https://jitpack.io'
+        }
 
     }
 }

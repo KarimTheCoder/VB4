@@ -1,23 +1,43 @@
 apply plugin: 'com.android.application'
-apply plugin:  'com.google.gms.google-services'
+apply plugin: 'com.google.gms.google-services'
 apply plugin: 'com.google.firebase.crashlytics'
+
+def keystorePropertiesFile = rootProject.file('keystore.properties')
+def keystoreProperties = new Properties()
+if (keystorePropertiesFile.exists()) {
+    keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
+}
+
 android {
     compileSdkVersion 36
     defaultConfig {
         applicationId 'com.fortitude.apps.vocabularybuilder'
         minSdk 26
         targetSdk 36
-        versionCode 63
+        versionCode 64
         multiDexEnabled true
-        versionName "4.5.1"
+        versionName "4.5.2"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    signingConfigs {
+        release {
+            if (keystorePropertiesFile.exists()) {
+                storeFile file(keystoreProperties['storeFile'])
+                storePassword keystoreProperties['storePassword']
+                keyAlias keystoreProperties['keyAlias']
+                keyPassword keystoreProperties['keyPassword']
+            }
+        }
     }
 
     buildTypes {
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
-
+            if (keystorePropertiesFile.exists()) {
+                signingConfig signingConfigs.release
+            }
         }
     }
 
@@ -42,19 +62,18 @@ android {
         }
     }
 
-    lintOptions {
+    lint {
         checkReleaseBuilds false
-
     }
     namespace 'com.fortitude.shamsulkarim.ieltsfordory'
     compileOptions {
-        sourceCompatibility agp_version
-        targetCompatibility agp_version
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
     }
-    buildToolsVersion '33.0.1'
 
     buildFeatures {
         viewBinding true
+        buildConfig true
     }
 }
 
@@ -82,12 +101,9 @@ dependencies {
     implementation 'androidx.constraintlayout:constraintlayout:2.2.1'
     implementation 'com.google.android.gms:play-services-auth:21.4.0'
     implementation platform('com.google.firebase:firebase-bom:34.6.0')
-    implementation 'com.google.firebase:firebase-auth:24.0.1'
-    implementation 'com.firebaseui:firebase-ui-auth:9.1.1'
-    implementation 'com.google.firebase:firebase-database:22.0.1'
-    implementation 'com.google.firebase:firebase-core:21.1.1'
-    implementation 'com.google.firebase:firebase-crash:16.2.1'
-    implementation 'com.google.firebase:firebase-storage:22.0.1'
+    implementation 'com.google.firebase:firebase-auth'
+    implementation 'com.google.firebase:firebase-database'
+    implementation 'com.google.firebase:firebase-storage'
     implementation 'com.akexorcist:RoundCornerProgressBar:2.0.3'
     implementation 'com.gordonwong:material-sheet-fab:1.2.1'
     implementation 'com.kyleduo.switchbutton:library:2.1.0'
@@ -97,15 +113,11 @@ dependencies {
     implementation 'com.github.ybq:Android-SpinKit:1.2.0'
     implementation 'androidx.tracing:tracing:1.3.0'
     implementation 'androidx.multidex:multidex:2.0.1'
-    implementation 'com.google.firebase:firebase-analytics:23.0.0'
-    implementation 'com.google.firebase:firebase-crashlytics:20.0.3'
+    implementation 'com.google.firebase:firebase-analytics'
+    implementation 'com.google.firebase:firebase-crashlytics'
     implementation 'com.github.zcweng:switch-button:0.0.3@aar'
-     testImplementation 'junit:junit:4.13.2'
+    testImplementation 'junit:junit:4.13.2'
     androidTestImplementation 'androidx.test.ext:junit:1.3.0'
 
-        implementation "androidx.datastore:datastore-preferences:1.2.0"
-
-    // Material
-    implementation 'com.google.android.material:material:1.13.0'
+    implementation "androidx.datastore:datastore-preferences:1.2.0"
 }
-apply plugin: 'com.google.gms.google-services'

@@ -2,6 +2,7 @@ package com.fortitude.shamsulkarim.ieltsfordory.utility.notification;
 
 import android.app.AlarmManager;
 import android.app.Notification;
+import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.ComponentName;
@@ -26,6 +27,8 @@ public class NotificationScheduler {
 
     public static final int DAILY_REMINDER_REQUEST_CODE=100;
     public static final String TAG="NotificationScheduler";
+    private static final int PENDING_INTENT_FLAGS =
+            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
 
     public static void setReminder(Context context, Class<?> cls, int hour, int min)
     {
@@ -53,7 +56,7 @@ public class NotificationScheduler {
 
 
         Intent intent1 = new Intent(context, cls);
-        PendingIntent pendingIntent = PendingIntent.getBroadcast(context, DAILY_REMINDER_REQUEST_CODE, intent1, PendingIntent.FLAG_UPDATE_CURRENT);
+        PendingIntent pendingIntent = PendingIntent.getBroadcast(context, DAILY_REMINDER_REQUEST_CODE, intent1, PENDING_INTENT_FLAGS);
         AlarmManager am = (AlarmManager) context.getSystemService(ALARM_SERVICE);
         am.setInexactRepeating(AlarmManager.RTC_WAKEUP, setcalendar.getTimeInMillis(), AlarmManager.INTERVAL_DAY, pendingIntent);
 
@@ -71,7 +74,7 @@ public class NotificationScheduler {
                 PackageManager.DONT_KILL_APP);
 
         Intent intent1 = new Intent(context, cls);
-        PendingIntent pendingIntent = PendingIntent.getBroadcast(context, DAILY_REMINDER_REQUEST_CODE, intent1, PendingIntent.FLAG_UPDATE_CURRENT);
+        PendingIntent pendingIntent = PendingIntent.getBroadcast(context, DAILY_REMINDER_REQUEST_CODE, intent1, PENDING_INTENT_FLAGS);
         AlarmManager am = (AlarmManager) context.getSystemService(ALARM_SERVICE);
         am.cancel(pendingIntent);
         pendingIntent.cancel();
@@ -79,6 +82,8 @@ public class NotificationScheduler {
 
     public static void showNotification(Context context,Class<?> cls,String title,String content)
     {
+        createNotificationChannel(context);
+
         Uri alarmSound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);
 
         Intent notificationIntent = new Intent(context, cls);
@@ -88,7 +93,7 @@ public class NotificationScheduler {
         stackBuilder.addParentStack(cls);
         stackBuilder.addNextIntent(notificationIntent);
 
-        PendingIntent pendingIntent = stackBuilder.getPendingIntent(DAILY_REMINDER_REQUEST_CODE, PendingIntent.FLAG_UPDATE_CURRENT);
+        PendingIntent pendingIntent = stackBuilder.getPendingIntent(DAILY_REMINDER_REQUEST_CODE, PENDING_INTENT_FLAGS);
 
         NotificationCompat.Builder builder = new NotificationCompat.Builder(context,TAG);
                // NotificationCompat.Builder(context);
@@ -107,7 +112,18 @@ public class NotificationScheduler {
 
     }
 
+    private static void createNotificationChannel(Context context) {
+        NotificationChannel channel = new NotificationChannel(
+                TAG,
+                "Reminder",
+                NotificationManager.IMPORTANCE_HIGH);
+        channel.setDescription("Daily vocabulary reminder");
 
+        NotificationManager notificationManager = context.getSystemService(NotificationManager.class);
+        if (notificationManager != null) {
+            notificationManager.createNotificationChannel(channel);
+        }
+    }
 
 
 
