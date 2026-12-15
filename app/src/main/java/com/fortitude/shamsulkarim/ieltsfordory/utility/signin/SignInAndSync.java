@@ -21,7 +21,9 @@ import com.google.android.gms.auth.api.signin.GoogleSignIn;
 import com.google.android.gms.auth.api.signin.GoogleSignInAccount;
 import com.google.android.gms.auth.api.signin.GoogleSignInClient;
 import com.google.android.gms.auth.api.signin.GoogleSignInOptions;
+import com.google.android.gms.auth.api.signin.GoogleSignInStatusCodes;
 import com.google.android.gms.common.api.ApiException;
+import com.google.android.gms.common.api.CommonStatusCodes;
 import com.google.android.gms.tasks.OnCompleteListener;
 import com.google.android.gms.tasks.Task;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -200,8 +202,8 @@ public class SignInAndSync {
                             Log.w(TAG, "Failed to sign in", task.getException());
                             Toast.makeText(context, "Failed to sign in",
                                     Toast.LENGTH_SHORT).show();
-                            //updateUI(null);
                             callback.updateUI();
+                            callback.progressStatus(true);
                         }
 
 
@@ -342,25 +344,39 @@ public class SignInAndSync {
     }
 
     public void authenticateUser(Intent data) {
-        // Result returned from launching the Intent from GoogleSignInApi.getSignInIntent(...);
+        if (data == null) {
+            callback.updateUI();
+            return;
+        }
 
         Task<GoogleSignInAccount> task = GoogleSignIn.getSignedInAccountFromIntent(data);
 
         try {
-            // Google Sign In was successful, authenticate with Firebase
             GoogleSignInAccount account = task.getResult(ApiException.class);
+            if (account.getIdToken() == null) {
+                Log.w(TAG, "Google sign in returned no ID token");
+                Toast.makeText(context, "Google did not return a sign-in token", Toast.LENGTH_LONG).show();
+                callback.updateUI();
+                return;
+            }
             firebaseAuthenticationWithGoogle(account);
-
-
         } catch (ApiException e) {
-            // Google Sign In failed, update UI appropriately
-            Log.w(TAG, "Google sign in failed", e);
-
-            // [START_EXCLUDE]
+            Log.w(TAG, "Google sign in failed. status=" + e.getStatusCode(), e);
+            if (e.getStatusCode() != GoogleSignInStatusCodes.SIGN_IN_CANCELLED) {
+                Toast.makeText(context, signInErrorMessage(e.getStatusCode()), Toast.LENGTH_LONG).show();
+            }
             callback.updateUI();
-            // [END_EXCLUDE]
         }
+    }
 
+    private String signInErrorMessage(int statusCode) {
+        if (statusCode == CommonStatusCodes.DEVELOPER_ERROR) {
+            return "Sign-in was rejected for this app build. Add this signing certificate's SHA-1 in Firebase, then reinstall.";
+        }
+        if (statusCode == CommonStatusCodes.NETWORK_ERROR) {
+            return "Sign-in failed because the network is unavailable.";
+        }
+        return "Google sign-in failed (" + statusCode + ")";
     }
 
 

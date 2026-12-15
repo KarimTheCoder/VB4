@@ -4,6 +4,7 @@ import android.animation.ValueAnimator;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
+import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.media.MediaPlayer;
 import android.os.Bundle;
@@ -104,7 +105,7 @@ public class Practice extends AppCompatActivity
 
     private void updateUi(PracticeUiState state) {
         // Update Progress
-        binding.trainFab.setProgress(state.progressCount, true);
+        binding.trainFabProgress.setProgressCompat(state.progressCount, true);
         binding.progress1.setProgress(state.quizCycle + state.showCycle);
 
         // Update Word Text and Options
@@ -243,13 +244,14 @@ public class Practice extends AppCompatActivity
         ttsController = new TtsController(this);
 
         binding.trainSpeakerIcon.setVisibility(View.INVISIBLE);
-        binding.trainFab.setMax(5);
+        binding.trainFabProgress.setMax(5);
 
-        binding.progress1.setProgressColor(getColor(R.color.colorPrimary));
-        binding.progress1.setSecondaryProgressColor(getColor(R.color.colorPrimaryDark));
-        binding.progress1.setProgressBackgroundColor(getColor(R.color.primary_text_color_white));
-        binding.trainFab.setColorNormal(getColor(R.color.colorPrimary));
-        binding.trainFab.setColorPressed(getColor(R.color.colorPrimaryDark));
+        int radiusPx = Math.round(20 * getResources().getDisplayMetrics().density);
+        binding.progress1.setRadius(radiusPx);
+        binding.progress1.setPadding(0);
+        binding.progress1.setProgressColor(Color.WHITE);
+        binding.progress1.setSecondaryProgressColor(Color.WHITE);
+        binding.progress1.setProgressBackgroundColor(0x33FFFFFF);
 
         binding.answerCard1.setAlpha(0f);
         binding.answerCard2.setAlpha(0f);
@@ -327,7 +329,7 @@ public class Practice extends AppCompatActivity
     }
 
     private void wrongAnswerAnimation(PracticeUiState state) {
-        binding.trainFab.animate().scaleX(1f).scaleY(1f).setDuration(350L)
+        binding.trainNext.animate().scaleX(1f).scaleY(1f).setDuration(350L)
                 .setInterpolator(new AnticipateOvershootInterpolator());
 
         binding.trainRecyclerView.setVisibility(View.VISIBLE);
@@ -424,10 +426,15 @@ public class Practice extends AppCompatActivity
         Toast.makeText(this, "Hello there, this is a callback", Toast.LENGTH_LONG).show();
     }
 
+    private void setNextButtonColor(int color) {
+        binding.trainFab.setBackgroundTintList(ColorStateList.valueOf(color));
+        binding.trainFabProgress.setIndicatorColor(color);
+    }
+
     private void applyWrongColor() {
         binding.topBackground.setBackgroundColor(getColor(R.color.red));
-        binding.trainFab.setColorNormal(getColor(R.color.red));
-        binding.progress1.setProgressColor(getColor(R.color.red));
+        setNextButtonColor(getColor(R.color.red));
+        binding.progress1.setProgressColor(Color.WHITE);
         Window window = getWindow();
         window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
         window.setStatusBarColor(getColor(R.color.red));
@@ -439,8 +446,8 @@ public class Practice extends AppCompatActivity
 
     private void applyCorrectColor() {
         binding.topBackground.setBackgroundColor(getColor(R.color.green));
-        binding.trainFab.setColorNormal(getColor(R.color.green));
-        binding.progress1.setProgressColor(getColor(R.color.green));
+        setNextButtonColor(getColor(R.color.green));
+        binding.progress1.setProgressColor(Color.WHITE);
         Window window = getWindow();
         window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
         window.setStatusBarColor(getColor(R.color.green));

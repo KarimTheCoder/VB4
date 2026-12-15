@@ -28,7 +28,7 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toTopOf="parent"
-            app:rcBackgroundPadding="5dp" />
+            app:rcBackgroundPadding="0dp" />
 
 
         <androidx.cardview.widget.CardView
@@ -85,25 +85,44 @@
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintTop_toTopOf="parent" />
 
-                    <com.github.clans.fab.FloatingActionButton
-                        android:id="@+id/train_fab"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        app:fab_colorPressed="?attr/colorPrimaryDark"
-                        app:fab_colorNormal="?attr/colorPrimary"
+                    <FrameLayout
+                        android:id="@+id/train_next"
+                        android:layout_width="64dp"
+                        android:layout_height="64dp"
                         android:layout_marginTop="@dimen/keyline_4"
                         android:layout_marginBottom="@dimen/keyline_4"
                         android:layout_marginEnd="@dimen/keyline_4"
-                        android:foregroundGravity="center"
-                        app:fab_label="Next"
-                        android:onClick="next"
-                        android:src="@drawable/next_icon"
-                        app:fab_progress_backgroundColor="?attr/colorPrimarySurface"
-                        app:fab_progress_color="?attr/colorPrimary"
-                        app:fab_showShadow="false"
                         app:layout_constraintBottom_toBottomOf="parent"
                         app:layout_constraintEnd_toEndOf="parent"
-                        app:layout_constraintTop_toTopOf="parent" />
+                        app:layout_constraintTop_toTopOf="parent">
+
+                        <com.google.android.material.progressindicator.CircularProgressIndicator
+                            android:id="@+id/train_fab_progress"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="center"
+                            android:indeterminate="false"
+                            android:max="5"
+                            android:progress="0"
+                            app:indicatorColor="@color/colorPrimary"
+                            app:indicatorSize="60dp"
+                            app:trackColor="#33000000"
+                            app:trackThickness="3dp" />
+
+                        <com.google.android.material.floatingactionbutton.FloatingActionButton
+                            android:id="@+id/train_fab"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="center"
+                            android:onClick="next"
+                            android:src="@drawable/next_icon"
+                            app:backgroundTint="?attr/colorPrimary"
+                            app:borderWidth="0dp"
+                            app:elevation="0dp"
+                            app:fabCustomSize="48dp"
+                            app:maxImageSize="24dp"
+                            app:tint="@android:color/white" />
+                    </FrameLayout>
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/train_speaker_icon"

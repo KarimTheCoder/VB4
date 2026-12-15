@@ -1,6 +1,5 @@
 package com.fortitude.shamsulkarim.ieltsfordory.ui.viewmodel;
 
-import android.app.Activity;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
@@ -228,11 +227,7 @@ public class SettingActivity extends AppCompatActivity implements SignInAndSyncC
 
         activityResultLauncher = registerForActivityResult(
                 new ActivityResultContracts.StartActivityForResult(),
-                result -> {
-                    if (result.getResultCode() == Activity.RESULT_OK) {
-                        signInAndSync.authenticateUser(result.getData());
-                    }
-                });
+                result -> signInAndSync.authenticateUser(result.getData()));
 
         binding.nsSignIn.setOnClickListener(v -> {
             if (signInAndSync.getmAuth().getCurrentUser() == null) {
@@ -274,7 +269,10 @@ public class SettingActivity extends AppCompatActivity implements SignInAndSyncC
     public void updateUI() {
         FirebaseUser user = signInAndSync.getmAuth().getCurrentUser();
         if (user != null) {
-            viewModel.onAuthenticated(user.getDisplayName(), user.getEmail());
+            String name = user.getDisplayName() != null ? user.getDisplayName() : getString(R.string.doggo);
+            viewModel.onAuthenticated(name, user.getEmail());
+        } else {
+            viewModel.onSignedOut();
         }
     }
 

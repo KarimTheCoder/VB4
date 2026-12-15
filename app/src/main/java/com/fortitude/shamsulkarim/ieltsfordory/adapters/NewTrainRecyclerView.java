@@ -325,7 +325,7 @@ public class NewTrainRecyclerView extends RecyclerView.Adapter<RecyclerView.View
             progressBar = itemView.findViewById(R.id.spin_kit);
             Sprite doubleBounce = new Wave();
             progressBar.setIndeterminateDrawable(doubleBounce);
-            progressBar.setVisibility(View.INVISIBLE);
+            progressBar.setVisibility(View.GONE);
             favorite = itemView.findViewById(R.id.train_favorite_icon);
             isVoicePronunciation = sp.getBoolean("pronunState",true);
             favorite.setOnClickListener(this);
@@ -336,7 +336,7 @@ public class NewTrainRecyclerView extends RecyclerView.Adapter<RecyclerView.View
                 downloadAudio();
             }else {
                 speak.setEnabled(true);
-                progressBar.setVisibility(View.INVISIBLE);
+                progressBar.setVisibility(View.GONE);
 
                 Toast.makeText(ctx,"Internet required for real human pronunciation.",Toast.LENGTH_SHORT).show();
             }
@@ -503,7 +503,7 @@ public class NewTrainRecyclerView extends RecyclerView.Adapter<RecyclerView.View
                 public void onComplete(@NonNull Task<FileDownloadTask.TaskSnapshot> task) {
                     //Toast.makeText(ctx,"Completed",Toast.LENGTH_LONG).show();
                     speak.setEnabled(true);
-                    progressBar.setVisibility(View.INVISIBLE);
+                    progressBar.setVisibility(View.GONE);
 
                 }
             });
