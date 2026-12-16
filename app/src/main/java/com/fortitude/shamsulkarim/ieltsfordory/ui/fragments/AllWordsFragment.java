@@ -164,8 +164,8 @@ public class AllWordsFragment extends Fragment
 
     private void setupSpinner() {
         ArrayAdapter<CharSequence> spinnerAdapter = ArrayAdapter.createFromResource(requireContext(),
-                R.array.spinner_options, R.layout.settings_spinner);
-        spinnerAdapter.setDropDownViewResource(R.layout.settings_spinner_dropdown);
+                R.array.spinner_options, R.layout.search_level_spinner);
+        spinnerAdapter.setDropDownViewResource(R.layout.search_level_spinner_dropdown);
         binding.wordSpinner.setAdapter(spinnerAdapter);
 
         binding.wordSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {

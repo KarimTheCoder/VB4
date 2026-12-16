@@ -127,7 +127,7 @@
         android:layout_marginEnd="@dimen/keyline_5"
         android:layout_marginBottom="@dimen/keyline_5"
         app:cardCornerRadius="20dp"
-        app:cardElevation="0dp"
+        app:cardElevation="@dimen/card_elevation"
         app:cardBackgroundColor="@color/card_background_color"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"

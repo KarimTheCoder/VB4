@@ -299,8 +299,8 @@ public class LearnedFragment extends Fragment
 
     private void setSpinner() {
         ArrayAdapter<CharSequence> adapter = ArrayAdapter.createFromResource(requireContext(),
-                R.array.spinner_options, R.layout.settings_spinner);
-        adapter.setDropDownViewResource(R.layout.settings_spinner_dropdown);
+                R.array.spinner_options, R.layout.search_level_spinner);
+        adapter.setDropDownViewResource(R.layout.search_level_spinner_dropdown);
         binding.wordSpinner.setAdapter(adapter);
 
         binding.wordSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {

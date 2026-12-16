@@ -16,4 +16,8 @@
     <dimen name="keyline_4">16dp</dimen>
     <dimen name="keyline_5">24dp</dimen>
     <dimen name="keyline_6">32dp</dimen>
+    <dimen name="card_elevation">3dp</dimen>
+
+    <!-- Overrides the search library's 3dp corner so the bar matches the cards. -->
+    <dimen name="search_view_corner_radius">20dp</dimen>
 </resources>

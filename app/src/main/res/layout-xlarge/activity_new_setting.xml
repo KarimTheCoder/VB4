@@ -354,7 +354,6 @@
             <androidx.cardview.widget.CardView
                 android:id="@+id/restore_card"
                 android:layout_width="0dp"
-                app:cardElevation="4dp"
                 android:layout_height="wrap_content"
                 style="@style/primary_card_style"
                 app:cardBackgroundColor="@color/card_background_color"
@@ -389,7 +388,6 @@
             <androidx.cardview.widget.CardView
                 android:id="@+id/theme_card"
                 android:layout_width="0dp"
-                app:cardElevation="4dp"
                 android:layout_height="wrap_content"
                 style="@style/primary_card_style"
                 app:cardBackgroundColor="@color/card_background_color"

@@ -40,7 +40,7 @@
             android:layout_marginTop="@dimen/keyline_4"
             android:layout_marginBottom="@dimen/keyline_4"
             app:cardCornerRadius="20dp"
-            app:cardElevation="6dp"
+            app:cardElevation="@dimen/card_elevation"
             app:cardBackgroundColor="?attr/colorSurface"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
