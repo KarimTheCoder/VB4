@@ -19,7 +19,6 @@
         tools:replace="android:supportsRtl"
         android:theme="@style/AppTheme"
         android:fullBackupContent="@xml/backup_descriptor">
-        <activity android:name=".ui.initial.StartTrial" />
         <activity
             android:name=".ui.train.PretrainActivity"
             android:theme="@style/Pretrain.Theme"

@@ -146,17 +146,13 @@ public class SettingActivity extends AppCompatActivity implements SignInAndSyncC
     }
 
     private void handleThemeSelection(int i) {
-        if (!prefs.isPremium() && !prefs.isTrialActive() && BuildConfig.FLAVOR.equalsIgnoreCase("free")) {
-            Toast.makeText(this, "Please upgrade to enjoy dark mode feature", Toast.LENGTH_SHORT).show();
-        } else {
-            if (i == 0)
-                AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO);
-            else if (i == 1)
-                AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES);
-            else
-                AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM);
-            viewModel.setDarkMode(i);
-        }
+        if (i == 0)
+            AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO);
+        else if (i == 1)
+            AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES);
+        else
+            AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM);
+        viewModel.setDarkMode(i);
     }
 
     private void setupObservers() {

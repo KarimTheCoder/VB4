@@ -42,8 +42,6 @@ import com.github.ybq.android.spinkit.style.ThreeBounce;
 import com.github.ybq.android.spinkit.style.Wave;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
-import java.util.Calendar;
-import java.util.Date;
 import java.util.List;
 
 public class Practice extends AppCompatActivity
@@ -378,23 +376,6 @@ public class Practice extends AppCompatActivity
         va.start();
     }
 
-    private String checkTrialStatus() {
-        String trialStatus = "ended";
-        if (prefs.contains(AppPreferences.KEY_TRIAL_END_DATE)) {
-            Date today = Calendar.getInstance().getTime();
-            long endMillies = prefs.getLong(AppPreferences.KEY_TRIAL_END_DATE, 0);
-            long todayMillies = today.getTime();
-            long leftMillies = endMillies - todayMillies;
-
-            if (leftMillies >= 0) {
-                trialStatus = "active";
-            } else {
-                trialStatus = "ended";
-            }
-        }
-        return trialStatus;
-    }
-
     private void hideViews() {
         binding.topBackground.setVisibility(View.INVISIBLE);
         binding.trainRecyclerView.setVisibility(View.INVISIBLE);
@@ -404,18 +385,6 @@ public class Practice extends AppCompatActivity
         binding.answerCard4.setVisibility(View.INVISIBLE);
         binding.progress1.setVisibility(View.INVISIBLE);
         binding.wordCard.setVisibility(View.INVISIBLE);
-    }
-
-    private boolean getIsAdShow() {
-        boolean isAdShow = false;
-        String trialStatus = checkTrialStatus();
-
-        if (!prefs.contains(AppPreferences.KEY_PREMIUM)) {
-            if (trialStatus.equalsIgnoreCase("ended")) {
-                isAdShow = true;
-            }
-        }
-        return isAdShow;
     }
 
     @Override

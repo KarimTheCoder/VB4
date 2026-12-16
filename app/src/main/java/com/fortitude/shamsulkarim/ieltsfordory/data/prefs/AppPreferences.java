@@ -3,19 +3,14 @@ package com.fortitude.shamsulkarim.ieltsfordory.data.prefs;
 import android.content.Context;
 import android.content.SharedPreferences;
 
-import java.util.Calendar;
-import java.util.Date;
-
 public final class AppPreferences {
 
     public static final String NAME = "com.example.shamsulkarim.vocabulary";
 
     public static final String KEY_DARK_MODE = "DarkMode";
-    public static final String KEY_TRIAL_END_DATE = "trial_end_date";
     public static final String KEY_PURCHASE = "purchase";
     public static final String KEY_PREMIUM = "premium";
     public static final String KEY_HOME = "home";
-    public static final String KEY_HOME_FRAGMENT_TRIAL_END = "home_fragment_trail_end";
     public static final String KEY_WORDS_PER_SESSION = "wordsPerSession";
     public static final String KEY_REPEATATION_PER_SESSION = "repeatationPerSession";
     public static final String KEY_SKIP = "skip";
@@ -215,27 +210,6 @@ public final class AppPreferences {
         return sp.contains(KEY_PURCHASE) || sp.contains(KEY_PREMIUM);
     }
 
-    public boolean isTrialActive() {
-        if (!sp.contains(KEY_TRIAL_END_DATE))
-            return false;
-        long end = sp.getLong(KEY_TRIAL_END_DATE, 0L);
-        long now = Calendar.getInstance().getTime().getTime();
-        return (end - now) >= 0;
-    }
-
-    public void setTrialEndDateDays(int days) {
-        if (!sp.contains(KEY_TRIAL_END_DATE)) {
-            Calendar c = Calendar.getInstance();
-            c.add(Calendar.DATE, days);
-            Date end = c.getTime();
-            sp.edit().putLong(KEY_TRIAL_END_DATE, end.getTime()).apply();
-        }
-    }
-
-    public long getTrialEndDate() {
-        return getLong(KEY_TRIAL_END_DATE, 0);
-    }
-
     public boolean isHomeVisited() {
         return getBool(KEY_HOME, false);
     }
@@ -250,14 +224,6 @@ public final class AppPreferences {
 
     public void setLevel(String v) {
         setString(KEY_LEVEL, v);
-    }
-
-    public boolean isHomeFragmentTrialEndShown() {
-        return getBool(KEY_HOME_FRAGMENT_TRIAL_END, false);
-    }
-
-    public void setHomeFragmentTrialEndShown(boolean v) {
-        setBool(KEY_HOME_FRAGMENT_TRIAL_END, v);
     }
 
     public void setDarkMode(int v) {

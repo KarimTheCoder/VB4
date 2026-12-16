@@ -53,8 +53,6 @@ public class FavoriteTest {
 
             Thread.sleep(4000L);
 
-        ViewInteraction fancyButton = onView(allOf(withId(R.id.start_trial_button)));
-        fancyButton.perform(click());
 
 
 

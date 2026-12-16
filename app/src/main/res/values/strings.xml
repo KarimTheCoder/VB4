@@ -23,18 +23,12 @@
     <string name="sound_text">Sound</string>
     <string name="sound_text_detail">Turn off or on sound of the quiz sessions</string>
     <string name="theme_title">Theme</string>
-    <string name="trial_ended">Trial ended</string>
-    <string name="trial_ended_description">Hi, your 7-days trial has ended. You can still use this app and enjoy most of its functions. However, if you want an ad-free experience and dark mode feature, please consider upgrading. Thank you :)</string>
     <string name="purchase_title">UNLOCK YOUR\nFULL POTENTIAL!</string>
     <string name="purchase_description">Stay free of ads and save your eyes and battery with dark mode for a small one-time price.</string>
     <string name="purchase_thank_you">Thank you for your purchase. Your contribution will help us create a better app :)</string>
     <string name="setting_image">This is a button to go to settings</string>
     <string name="do_you_speak_spanish">Speak Spanish? Turn on translation</string>
     <string name="too_easy">Too easy? Turn toggle off</string>
-    <string name="trial_info_description">Most of our important features are free but <b>Premium+ access</b> gives you privilege to an interrupted Ad free experience and Dark mode feature.</string>
-    <string name="trial_info_title">Enjoy free Premium+ access for 7 days</string>
-    <string name="credit_card_not">Credit card not required</string>
-    <string name="trial_mode">Trial mode: %1$s</string>
     <string name="word_learned">%1$d words learned</string>
     <string name="sign_in">Sign in</string>
     <string name="pretrain_progress_text">PROGRESS %1$d/%2$d</string>
@@ -52,7 +46,6 @@
     <string name="tick_icon">a tick mark icon for learned words</string>
     <string name="rabbit_with_egg">a happy rabbit offering you an egg</string>
     <string name="proud_rabbit">a proud rabbit who have not learned any words</string>
-    <string name="trail_state_icon">Icon letting you know the status of your subscription</string>
     <string name="no_internet_image_description">a sad rabbit because there is no internet</string>
     <string name="visula_cue_image_description">A visual cue image</string>
     <string name="visula_cue_image_resolution_description">A toggle button for changing visual cue image resolution</string>

@@ -15,9 +15,7 @@ import com.fortitude.shamsulkarim.ieltsfordory.ui.train.TrainUiState;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Calendar;
 import java.util.Collections;
-import java.util.Date;
 import java.util.List;
 import android.os.CountDownTimer;
 
@@ -183,35 +181,6 @@ public class NewTrainViewModel extends AndroidViewModel {
         } else {
             sp.edit().putString("MostMistakenWord", "no").apply();
         }
-    }
-
-    public String checkTrialStatus() {
-        String trialStatus = "ended";
-        if (sp.contains("trial_end_date")) {
-            Date today = Calendar.getInstance().getTime();
-            long endMillies = sp.getLong("trial_end_date", 0);
-            long todayMillies = today.getTime();
-            long leftMillies = endMillies - todayMillies;
-
-            if (leftMillies >= 0) {
-                trialStatus = "active";
-            } else {
-                trialStatus = "ended";
-            }
-        }
-        return trialStatus;
-    }
-
-    public boolean getIsAdShow() {
-        boolean isAdShow = false;
-        String trialStatus = checkTrialStatus();
-
-        if (!sp.contains("premium")) {
-            if (trialStatus.equalsIgnoreCase("ended")) {
-                isAdShow = true;
-            }
-        }
-        return isAdShow;
     }
 
     public String getUserName() {

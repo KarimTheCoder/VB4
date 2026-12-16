@@ -12,7 +12,6 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.content.ContextCompat;
 
-import com.fortitude.shamsulkarim.ieltsfordory.BuildConfig;
 import com.fortitude.shamsulkarim.ieltsfordory.R;
 import com.fortitude.shamsulkarim.ieltsfordory.data.initializer.DatabaseInitializer;
 import com.fortitude.shamsulkarim.ieltsfordory.data.initializer.TaskListener;
@@ -41,15 +40,7 @@ public class AppLauncher extends AppCompatActivity {
         DatabaseChecker db = new DatabaseChecker(this);
 
         if (db.isDatabaseLoaded()) {
-
-            if (BuildConfig.FLAVOR.equalsIgnoreCase("pro") || prefs.isPremium()) {
-                startActivity(new Intent(this, MainActivity.class));
-            } else if (!prefs.contains(AppPreferences.KEY_TRIAL_END_DATE)) {
-                startActivity(new Intent(this, StartTrial.class));
-            } else {
-                startActivity(new Intent(this, MainActivity.class));
-            }
-
+            startActivity(new Intent(this, MainActivity.class));
             finish();
 
         } else {
@@ -62,13 +53,8 @@ public class AppLauncher extends AppCompatActivity {
         DatabaseInitializer dbInitializer = new DatabaseInitializer(this, new TaskListener() {
             @Override
             public void onComplete() {
-
-                if (BuildConfig.FLAVOR.equalsIgnoreCase("pro")) {
-                    startActivity(new Intent(getApplicationContext(), MainActivity.class));
-                } else {
-                    startActivity(new Intent(getApplicationContext(), StartTrial.class));
-                    finish();
-                }
+                startActivity(new Intent(getApplicationContext(), MainActivity.class));
+                finish();
             }
 
             @Override

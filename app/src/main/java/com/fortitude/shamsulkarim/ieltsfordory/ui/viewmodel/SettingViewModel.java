@@ -114,9 +114,8 @@ public class SettingViewModel extends AndroidViewModel {
         boolean sat = prefs.getBool("isSATActive", true);
         boolean gre = prefs.getBool("isGREActive", true);
         boolean isSpanish = prefs.getString("secondlanguage", "english").equalsIgnoreCase("spanish");
-        boolean isTrialActive = prefs.isTrialActive();
-        return new SettingsSnapshot(sound, pronun, imageQuality, darkMode, wps, rps, ielts, toefl, sat, gre, isSpanish,
-                isTrialActive);
+        return new SettingsSnapshot(sound, pronun, imageQuality, darkMode, wps, rps, ielts, toefl, sat, gre,
+                isSpanish);
     }
 
     private boolean ensureAtLeastOne(boolean i, boolean t, boolean s, boolean g) {

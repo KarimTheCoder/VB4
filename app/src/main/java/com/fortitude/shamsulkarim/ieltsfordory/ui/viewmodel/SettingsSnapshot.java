@@ -12,11 +12,10 @@ public class SettingsSnapshot {
     public final boolean satActive;
     public final boolean greActive;
     public final boolean isSpanish;
-    public final boolean isTrialActive;
 
     public SettingsSnapshot(boolean sound, boolean pronun, int imageQuality, int darkMode, int wordsPerSession,
             int repeatationPerSession, boolean ieltsActive, boolean toeflActive, boolean satActive, boolean greActive,
-            boolean isSpanish, boolean isTrialActive) {
+            boolean isSpanish) {
         this.sound = sound;
         this.pronun = pronun;
         this.imageQuality = imageQuality;
@@ -28,6 +27,5 @@ public class SettingsSnapshot {
         this.satActive = satActive;
         this.greActive = greActive;
         this.isSpanish = isSpanish;
-        this.isTrialActive = isTrialActive;
     }
 }

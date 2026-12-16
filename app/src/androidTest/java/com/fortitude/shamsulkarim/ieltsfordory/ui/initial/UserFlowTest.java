@@ -41,9 +41,6 @@ public class UserFlowTest {
 
 
         Thread.sleep(4000L);
-        ViewInteraction fancyButton = onView(
-                allOf(withId(R.id.start_trial_button)));
-        fancyButton.perform(click());
 
         ViewInteraction fancyButton2 = onView(
                 allOf(withId(R.id.word_button),
@@ -117,7 +114,7 @@ public class UserFlowTest {
                         childAtPosition(
                                 childAtPosition(
                                         withClassName(is("androidx.constraintlayout.widget.ConstraintLayout")),
-                                        3),
+                                        1),
                                 2),
                         isDisplayed()));
         cardView.perform(click());
@@ -129,7 +126,7 @@ public class UserFlowTest {
                         childAtPosition(
                                 childAtPosition(
                                         withClassName(is("androidx.constraintlayout.widget.ConstraintLayout")),
-                                        3),
+                                        1),
                                 1),
                         isDisplayed()));
         cardView2.perform(click());
@@ -141,7 +138,7 @@ public class UserFlowTest {
                         childAtPosition(
                                 childAtPosition(
                                         withClassName(is("androidx.constraintlayout.widget.ConstraintLayout")),
-                                        3),
+                                        1),
                                 0),
                         isDisplayed()));
         cardView3.perform(click());
