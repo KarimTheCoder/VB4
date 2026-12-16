@@ -300,7 +300,7 @@
                     android:layout_width="120dp"
                     android:layout_height="120dp"
                     android:layout_marginEnd="4dp"
-                    app:cardElevation="@dimen/card_elevation"
+                    app:cardElevation="0dp"
                     app:cardBackgroundColor="@color/secondary_background_color"
                     app:cardCornerRadius="20dp"
                     >
@@ -333,7 +333,7 @@
                     android:layout_width="120dp"
                     android:layout_height="120dp"
                     android:layout_marginStart="4dp"
-                    app:cardElevation="@dimen/card_elevation"
+                    app:cardElevation="0dp"
                     app:cardBackgroundColor="@color/secondary_background_color"
                     app:cardCornerRadius="20dp"
                     >

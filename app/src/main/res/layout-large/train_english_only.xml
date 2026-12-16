@@ -15,6 +15,7 @@
         android:layout_marginStart="@dimen/keyline_4"
         android:layout_marginTop="@dimen/keyline_4"
         style="@style/train_finished_card_style"
+        app:cardBackgroundColor="@color/card_background_color"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
