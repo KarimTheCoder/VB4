@@ -125,8 +125,12 @@
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/train_speaker_icon"
-                        android:layout_width="50dp"
-                        android:layout_height="50dp"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:minWidth="0dp"
+                        android:minHeight="0dp"
+                        android:insetLeft="0dp"
+                        android:insetRight="0dp"
                         android:layout_marginBottom="@dimen/keyline_4"
                         android:layout_marginStart="@dimen/keyline_4"
                         android:layout_marginTop="@dimen/keyline_4"
@@ -138,7 +142,7 @@
                         app:strokeWidth="2dp"
                         app:backgroundTint="@android:color/transparent"
                         app:rippleColor="@color/colorPrimary"
-                        app:cornerRadius="25dp"
+                        app:cornerRadius="24dp"
                         app:icon="@drawable/speak"
                         app:iconTint="#ffffff"
                         app:iconGravity="textStart"

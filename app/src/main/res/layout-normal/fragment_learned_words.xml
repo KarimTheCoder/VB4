@@ -127,7 +127,7 @@
         app:strokeColor="@color/colorPrimary"
         app:backgroundTint="@color/colorPrimary"
         app:rippleColor="#D8C9E8"
-        app:cornerRadius="30dp"
+        app:cornerRadius="32dp"
         android:text="START LEARNING"
         android:textColor="#ffffff"
         android:insetTop="0dp"
