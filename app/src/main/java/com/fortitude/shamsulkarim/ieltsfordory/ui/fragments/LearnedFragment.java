@@ -137,7 +137,7 @@ public class LearnedFragment extends Fragment
                 requireContext().startActivity(new Intent(view.getContext(), PretrainActivity.class));
             }
         });
-        binding.nlStartLearning.setBackgroundResource(R.drawable.gradient);
+        binding.nlStartLearning.setBackgroundResource(R.drawable.start_learning_button_bg);
 
         binding.learnedToolbar.setTitle("LEARNED");
         binding.learnedToolbar.setTitleTextColor(requireContext().getColor(R.color.colorPrimary));

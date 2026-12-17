@@ -16,6 +16,7 @@
         android:backgroundTint="@color/white"
         android:indeterminate="true"
         android:indeterminateTint="#1a09d6"
+        android:visibility="invisible"
         android:max="100"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
@@ -400,28 +401,11 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="@dimen/keyline_4"
-                        android:layout_marginTop="@dimen/keyline_1"
+                        android:layout_marginTop="@dimen/keyline_4"
                         android:layout_marginBottom="@dimen/keyline_4"
                         android:text="@string/theme_title"
                         app:layout_constraintBottom_toBottomOf="parent"
                         app:layout_constraintLeft_toLeftOf="parent"
-                        app:layout_constraintTop_toBottomOf="@id/premium_tag_theme" />
-
-                    <TextView
-                        android:id="@+id/premium_tag_theme"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="@dimen/keyline_4"
-                        android:layout_marginTop="@dimen/keyline_4"
-                        android:background="@drawable/bottom_bar_dot"
-                        android:fontFamily="@font/productbold"
-                        android:paddingStart="5dp"
-                        android:paddingEnd="5dp"
-                        android:text="@string/premium"
-                        android:textColor="@color/primary_text_color_white"
-
-                        android:textSize="12sp"
-                        app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintTop_toTopOf="parent" />
 
                     <Spinner
