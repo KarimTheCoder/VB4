@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal">
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/day_mon"
+        style="@style/ReminderDayButton"
+        android:text="Mo" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/day_tue"
+        style="@style/ReminderDayButton"
+        android:text="Tu" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/day_wed"
+        style="@style/ReminderDayButton"
+        android:text="We" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/day_thu"
+        style="@style/ReminderDayButton"
+        android:text="Th" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/day_fri"
+        style="@style/ReminderDayButton"
+        android:text="Fr" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/day_sat"
+        style="@style/ReminderDayButton"
+        android:text="Sa" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/day_sun"
+        style="@style/ReminderDayButton"
+        android:layout_marginEnd="0dp"
+        android:text="Su" />
+
+</LinearLayout>

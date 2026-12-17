@@ -1,8 +1,11 @@
 package com.fortitude.shamsulkarim.ieltsfordory.ui.fragments;
 
+import android.Manifest;
 import android.app.TimePickerDialog;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.LayoutInflater;
@@ -11,12 +14,14 @@ import android.view.MenuInflater;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.CompoundButton;
 import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 
 import com.fortitude.shamsulkarim.ieltsfordory.BuildConfig;
@@ -28,10 +33,12 @@ import com.fortitude.shamsulkarim.ieltsfordory.ui.viewmodel.SettingActivity;
 import com.fortitude.shamsulkarim.ieltsfordory.utility.notification.AlarmReceiver;
 import com.fortitude.shamsulkarim.ieltsfordory.utility.notification.LocalData;
 import com.fortitude.shamsulkarim.ieltsfordory.utility.notification.NotificationScheduler;
+import com.google.android.material.button.MaterialButton;
 
 import org.jetbrains.annotations.NotNull;
 
 import java.text.SimpleDateFormat;
+import java.util.Calendar;
 import java.util.Date;
 import java.util.Locale;
 import java.util.Objects;
@@ -47,6 +54,19 @@ public class ProfileFragment extends Fragment {
     private final String TAG = "RemindMe";
     private LocalData localData;
     private AppPreferences prefs;
+    private final ActivityResultLauncher<String> notificationPermissionLauncher =
+            registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
+                if (binding == null) {
+                    return;
+                }
+                if (granted && binding.alarmSwitch.isChecked()) {
+                    enableReminder();
+                } else if (!granted) {
+                    binding.alarmSwitch.setChecked(false);
+                    Toast.makeText(getContext(), "Notifications are required for the study reminder",
+                            Toast.LENGTH_SHORT).show();
+                }
+            });
 
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container,
@@ -85,8 +105,11 @@ public class ProfileFragment extends Fragment {
 
         int hour = localData.get_hour();
         int min = localData.get_min();
-        binding.setAlarm.setEnabled(false);
         binding.alarmTime.setText(getFormatedTime(hour, min));
+        boolean reminderOn = localData.getReminderStatus();
+        binding.alarmSwitch.setChecked(reminderOn);
+        updateSetTimeEnabled(reminderOn);
+        setupReminderDays();
 
         binding.fbCard.setOnClickListener(v -> {
             Uri appUrl = Uri.parse("https://www.facebook.com/FortitudeLearn/");
@@ -145,40 +168,19 @@ public class ProfileFragment extends Fragment {
             }
         });
 
-        if (!localData.getReminderStatus()) {
-            binding.setAlarm.setAlpha(0.4f);
-        } else {
-            binding.setAlarm.setAlpha(1f);
-        }
+        // A reminder starts only when the user turns the switch on.
 
-        // -------------SET DEFAULT alaarm
-
-        if (!prefs.isDefaultAlarmSet()) {
-            // Todo fix alarm
-            // binding.alarmSwitch.setChecked(true);
-            // localData.setReminderStatus(true);
-            // NotificationScheduler.setReminder(getContext(), AlarmReceiver.class, 18, 0);
-            // binding.alarmTime.setText(getFormatedTime(hour, min));
-            // binding.setAlarm.setAlpha(1f);
-            // prefs.setDefaultAlarmSet(true);
-        }
-
-        binding.alarmSwitch.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
-            @Override
-            public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
-                localData.setReminderStatus(isChecked);
-                if (isChecked) {
-                    Toast.makeText(getContext(), "Reminder unavailable for now", Toast.LENGTH_SHORT).show();
-                    // Log.d(TAG, "onCheckedChanged: true");
-                    // NotificationScheduler.setReminder(getContext(), AlarmReceiver.class,
-                    // localData.get_hour(), localData.get_min());
-                    // binding.setAlarm.setAlpha(1f);
+        binding.alarmSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            if (isChecked) {
+                if (needsNotificationPermission()) {
+                    notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS);
                 } else {
-                    Toast.makeText(getContext(), "Reminder unavailable for now", Toast.LENGTH_SHORT).show();
-                    // Log.d(TAG, "onCheckedChanged: false");
-                    // NotificationScheduler.cancelReminder(getContext(), AlarmReceiver.class);
-                    // binding.setAlarm.setAlpha(0.4f);
+                    enableReminder();
                 }
+            } else {
+                localData.setReminderStatus(false);
+                NotificationScheduler.cancelReminder(requireContext(), AlarmReceiver.class);
+                updateSetTimeEnabled(false);
             }
         });
 
@@ -238,10 +240,73 @@ public class ProfileFragment extends Fragment {
         binding = null;
     }
 
+    private boolean suppressDayChange;
+
+    private void setupReminderDays() {
+        int[] days = {
+                Calendar.MONDAY, Calendar.TUESDAY, Calendar.WEDNESDAY, Calendar.THURSDAY,
+                Calendar.FRIDAY, Calendar.SATURDAY, Calendar.SUNDAY
+        };
+        MaterialButton[] buttons = reminderDayButtons();
+        for (int i = 0; i < buttons.length; i++) {
+            if (localData.isReminderDay(days[i])) {
+                buttons[i].setChecked(true);
+            }
+            final int day = days[i];
+            buttons[i].addOnCheckedChangeListener((button, isChecked) -> {
+                if (suppressDayChange) {
+                    return;
+                }
+                int bit = 1 << (day - 1);
+                int updated = isChecked
+                        ? localData.getReminderDays() | bit
+                        : localData.getReminderDays() & ~bit;
+                if (updated == 0) {
+                    suppressDayChange = true;
+                    button.setChecked(true);
+                    suppressDayChange = false;
+                    Toast.makeText(getContext(), R.string.pick_reminder_day, Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                localData.setReminderDays(updated);
+            });
+        }
+    }
+
+    private void enableReminder() {
+        localData.setReminderStatus(true);
+        NotificationScheduler.setReminder(requireContext(), AlarmReceiver.class, localData.get_hour(),
+                localData.get_min());
+        updateSetTimeEnabled(true);
+    }
+
+    private MaterialButton[] reminderDayButtons() {
+        return new MaterialButton[] {
+                binding.reminderDays.dayMon, binding.reminderDays.dayTue, binding.reminderDays.dayWed,
+                binding.reminderDays.dayThu, binding.reminderDays.dayFri, binding.reminderDays.daySat,
+                binding.reminderDays.daySun
+        };
+    }
+
+    private void updateSetTimeEnabled(boolean enabled) {
+        binding.setAlarm.setEnabled(enabled);
+        binding.setAlarm.setAlpha(enabled ? 1f : 0.4f);
+        for (MaterialButton day : reminderDayButtons()) {
+            day.setEnabled(enabled);
+            day.setAlpha(enabled ? 1f : 0.4f);
+        }
+    }
+
+    private boolean needsNotificationPermission() {
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                && ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.POST_NOTIFICATIONS)
+                        != PackageManager.PERMISSION_GRANTED;
+    }
+
     /// SET NOTIFICATION
 
     private void showTimePickerDialog(int h, int m) {
-        TimePickerDialog builder = new TimePickerDialog(getContext(), R.style.DialogTheme,
+        TimePickerDialog builder = new TimePickerDialog(getContext(), R.style.CompactTimePickerTheme,
                 (timePicker, hour, min) -> {
                     Log.d(TAG, "onTimeSet: hour " + hour);
                     Log.d(TAG, "onTimeSet: min " + min);

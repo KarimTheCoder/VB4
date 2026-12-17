@@ -32,6 +32,8 @@ public class NotificationScheduler {
 
     public static void setReminder(Context context, Class<?> cls, int hour, int min)
     {
+        createNotificationChannel(context);
+
         Calendar calendar = Calendar.getInstance();
 
         Calendar setcalendar = Calendar.getInstance();

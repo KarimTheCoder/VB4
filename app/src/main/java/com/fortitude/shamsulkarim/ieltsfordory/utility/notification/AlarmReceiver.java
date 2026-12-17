@@ -7,6 +7,8 @@ import android.util.Log;
 
 import com.fortitude.shamsulkarim.ieltsfordory.ui.MainActivity;
 
+import java.util.Calendar;
+
 public class AlarmReceiver extends BroadcastReceiver {
 
 
@@ -18,17 +20,23 @@ public void onReceive(Context context, Intent intent) {
 
         if (intent.getAction() != null && context != null) {
         if (intent.getAction().equalsIgnoreCase(Intent.ACTION_BOOT_COMPLETED)) {
-        // Set the alarm here.
         Log.d(TAG, "onReceive: BOOT_COMPLETED");
         LocalData localData = new LocalData(context);
-        NotificationScheduler.setReminder(context, AlarmReceiver.class, localData.get_hour(), localData.get_min());
+        if (localData.getReminderStatus()) {
+            NotificationScheduler.setReminder(context, AlarmReceiver.class, localData.get_hour(), localData.get_min());
+        }
         return;
         }
         }
 
         Log.d(TAG, "onReceive: ");
 
-        //Trigger the notification
+        LocalData localData = new LocalData(context);
+        int today = Calendar.getInstance().get(Calendar.DAY_OF_WEEK);
+        if (!localData.isReminderDay(today)) {
+            return;
+        }
+
         NotificationScheduler.showNotification(context, MainActivity.class,
         "Vocabulary Builder", "Come on! Let's learn some vocabulary");
 

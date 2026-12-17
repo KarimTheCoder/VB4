@@ -11,6 +11,7 @@
     <string name="get_support">Get Support</string>
     <string name="rps_title">Repetition</string>
     <string name="set_reminder_study">Set a Reminder to Study</string>
+    <string name="pick_reminder_day">Pick at least one day</string>
     <string name="reminder_demo_time">08 : 00 PM</string>
     <string name="reminder_icon_content_description">This icon displays a representation of a bell.</string>
     <string name="get_support_description">Having trouble using the app or have any questions? Connect to our customer support. A group of dedicated people that are always here to help you out.</string>

@@ -14,6 +14,8 @@ public class LocalData {
     private static final String reminderStatus="reminderStatus";
     private static final String hour="hour";
     private static final String min="min";
+    private static final String days="days";
+    public static final int ALL_DAYS = 0x7F;
 
     @SuppressLint("CommitPrefEdits")
     public LocalData(Context context)
@@ -59,6 +61,22 @@ public class LocalData {
     {
         prefsEditor.putInt(min, m);
         prefsEditor.commit();
+    }
+
+    public int getReminderDays()
+    {
+        return appSharedPrefs.getInt(days, ALL_DAYS);
+    }
+
+    public void setReminderDays(int selectedDays)
+    {
+        prefsEditor.putInt(days, selectedDays);
+        prefsEditor.commit();
+    }
+
+    public boolean isReminderDay(int calendarDayOfWeek)
+    {
+        return (getReminderDays() & (1 << (calendarDayOfWeek - 1))) != 0;
     }
 
 //    public void reset()

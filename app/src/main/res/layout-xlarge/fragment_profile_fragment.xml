@@ -227,14 +227,24 @@
                 android:text="@string/reminder_demo_time"
                 style="@style/third_text_style" />
 
+            <include
+                android:id="@+id/reminder_days"
+                layout="@layout/reminder_days"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_alignStart="@+id/set_alarm_text"
+                android:layout_below="@+id/alarm_time"
+                android:layout_marginTop="12dp" />
+
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/set_alarm"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="8dp"
                 android:layout_marginTop="16dp"
-                android:layout_centerInParent="true"
-                android:layout_below="@+id/alarm_time"
+                android:layout_below="@+id/reminder_days"
+                android:layout_alignParentStart="true"
+                android:layout_alignParentEnd="true"
                 android:paddingStart="20dp"
                 android:paddingTop="10dp"
                 android:paddingEnd="20dp"
@@ -243,9 +253,14 @@
                 app:strokeWidth="2dp"
                 app:backgroundTint="@color/card_background_color"
                 app:rippleColor="@color/colorPrimary"
-                app:cornerRadius="32dp"
+                app:cornerRadius="0dp"
+                android:elevation="0dp"
+                android:stateListAnimator="@null"
+                app:elevation="0dp"
                 android:text="SET TIME"
                 android:textColor="@color/colorPrimary"
+                android:insetLeft="0dp"
+                android:insetRight="0dp"
                 android:insetTop="0dp"
                 android:insetBottom="0dp" />
 
@@ -257,7 +272,7 @@
                 android:layout_alignParentEnd="true"
                 android:layout_marginEnd="@dimen/keyline_4"
                 android:layout_alignTop="@+id/alarm_icon"
-                />
+                app:kswTintColor="@color/colorPrimary" />
 
 
             <TextView
