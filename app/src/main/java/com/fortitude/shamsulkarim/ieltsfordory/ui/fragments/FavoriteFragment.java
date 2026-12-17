@@ -41,7 +41,7 @@ public class FavoriteFragment extends Fragment
     private VocabularyRepository repository;
     private FavoriteRecyclerViewAdapter adapter;
     static public final List<Word> words = new ArrayList<>();
-    private float fabY;
+    private boolean fabVisible = true;
     private AppPreferences prefs;
     private boolean isFabOptionOn = false;
     private TtsController ttsController;
@@ -62,9 +62,6 @@ public class FavoriteFragment extends Fragment
 
         binding.fabFavorite.setColorNormal(requireContext().getColor(R.color.colorPrimary));
         binding.fabFavorite.setColorPressed(requireContext().getColor(R.color.colorPrimaryDark));
-
-        // Use post to get Y position after layout
-        binding.fabFavorite.post(() -> fabY = binding.fabFavorite.getY());
 
         prefs = AppPreferences.get(requireContext());
 
@@ -153,13 +150,12 @@ public class FavoriteFragment extends Fragment
     }
 
     protected void fabAnimation(boolean isVisible) {
-        if (isVisible) {
-            binding.fabFavorite.animate().cancel();
-            binding.fabFavorite.animate().translationY(fabY);
-        } else {
-            binding.fabFavorite.animate().cancel();
-            binding.fabFavorite.animate().translationY(fabY + 500);
+        if (fabVisible == isVisible) {
+            return;
         }
+        fabVisible = isVisible;
+        binding.fabFavorite.animate().cancel();
+        binding.fabFavorite.animate().translationY(isVisible ? 0f : 500f);
     }
 
     @Override

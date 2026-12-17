@@ -54,6 +54,7 @@ public class Practice extends AppCompatActivity
     private RecyclerView.Adapter adapter;
     private TtsController ttsController;
     private boolean soundState = true;
+    private boolean nextButtonShown = true;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -145,19 +146,15 @@ public class Practice extends AppCompatActivity
             // We can check if showCycle changed?
             // For now, let's assume the state update triggers this.
             DefExamAnimation();
+            setNextButtonVisible(true);
 
+        } else if (!state.IsWrongAnswer) {
+            showWordDefinition(state);
         } else {
             // Quiz Phase
             binding.trainRecyclerView.setVisibility(View.INVISIBLE);
-            binding.answerCard1.setVisibility(View.VISIBLE);
-            binding.answerCard2.setVisibility(View.VISIBLE);
-            binding.answerCard3.setVisibility(View.VISIBLE);
-            binding.answerCard4.setVisibility(View.VISIBLE);
-
-            // Animation for quiz start?
-            if (state.quizCycle == 0 && state.showCycle == viewModel.getFiveWordSize()) {
-                // answerCardAnimation(); // Maybe?
-            }
+            showAnswerCards();
+            setNextButtonVisible(false);
         }
 
         // Handle Answer Status Side Effects
@@ -172,12 +169,12 @@ public class Practice extends AppCompatActivity
             viewModel.resetAnswerStatus();
 
         } else if (state.lastAnswerStatus == 2) {
-            // Wrong
+            // Wrong. The definition stays until Next is tapped.
             applyWrongColor();
             if (soundState) {
                 MediaPlayer.create(this, R.raw.incorrect).start();
             }
-            wrongAnswerAnimation(state);
+            showWrongAnswerFeedback(state);
             viewModel.resetAnswerStatus();
         }
 
@@ -250,16 +247,6 @@ public class Practice extends AppCompatActivity
         binding.progress1.setSecondaryProgressColor(Color.WHITE);
         binding.progress1.setProgressBackgroundColor(0x33FFFFFF);
 
-        binding.answerCard1.setAlpha(0f);
-        binding.answerCard2.setAlpha(0f);
-        binding.answerCard3.setAlpha(0f);
-        binding.answerCard4.setAlpha(0f);
-
-        binding.answerCard1.setY(100f);
-        binding.answerCard2.setY(100f);
-        binding.answerCard3.setY(100f);
-        binding.answerCard4.setY(100f);
-
         binding.answerCard1.setOnClickListener(this);
         binding.answerCard2.setOnClickListener(this);
         binding.answerCard3.setOnClickListener(this);
@@ -293,6 +280,21 @@ public class Practice extends AppCompatActivity
     }
 
     // ------- Animation -------------------------------
+    private void showAnswerCards() {
+        binding.answerCard1.setVisibility(View.VISIBLE);
+        binding.answerCard2.setVisibility(View.VISIBLE);
+        binding.answerCard3.setVisibility(View.VISIBLE);
+        binding.answerCard4.setVisibility(View.VISIBLE);
+        binding.answerCard1.setAlpha(1f);
+        binding.answerCard2.setAlpha(1f);
+        binding.answerCard3.setAlpha(1f);
+        binding.answerCard4.setAlpha(1f);
+        binding.answerCard1.setTranslationY(0f);
+        binding.answerCard2.setTranslationY(0f);
+        binding.answerCard3.setTranslationY(0f);
+        binding.answerCard4.setTranslationY(0f);
+    }
+
     private void answerCardAnimation() {
         binding.answerCard1.animate().translationY(0f).alpha(1f).setDuration(500L)
                 .setInterpolator(new AccelerateDecelerateInterpolator());
@@ -325,10 +327,7 @@ public class Practice extends AppCompatActivity
         va.start();
     }
 
-    private void wrongAnswerAnimation(PracticeUiState state) {
-        binding.trainNext.animate().scaleX(1f).scaleY(1f).setDuration(350L)
-                .setInterpolator(new AnticipateOvershootInterpolator());
-
+    private void showWordDefinition(PracticeUiState state) {
         binding.trainRecyclerView.setVisibility(View.VISIBLE);
         binding.answerCard1.setVisibility(View.INVISIBLE);
         binding.answerCard2.setVisibility(View.INVISIBLE);
@@ -336,13 +335,26 @@ public class Practice extends AppCompatActivity
         binding.answerCard4.setVisibility(View.INVISIBLE);
         binding.trainSpeakerIcon.setVisibility(View.INVISIBLE);
         binding.trainWord.setVisibility(View.VISIBLE);
-
         if (state.currentWord != null) {
             binding.trainWord.setText(state.currentWord.getWord());
             adapter = new NewTrainRecyclerView(this, state.currentWord, this);
             binding.trainRecyclerView.setAdapter(adapter);
         }
+        setNextButtonVisible(true);
+    }
 
+    private void setNextButtonVisible(boolean visible) {
+        if (nextButtonShown == visible) {
+            return;
+        }
+        nextButtonShown = visible;
+        binding.trainFab.setEnabled(visible);
+        float target = visible ? 1f : 0f;
+        binding.trainNext.animate().scaleX(target).scaleY(target).setDuration(350L)
+                .setInterpolator(new AnticipateOvershootInterpolator());
+    }
+
+    private void showWrongAnswerFeedback(PracticeUiState state) {
         DefExamAnimation();
 
         if (state.lastMistake == state.quizCycle) {

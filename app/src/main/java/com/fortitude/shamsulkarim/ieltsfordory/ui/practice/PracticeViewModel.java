@@ -58,8 +58,11 @@ public class PracticeViewModel extends AndroidViewModel {
 
         addingNewWords();
 
+        boolean favoritePractice = prefs.getPracticeMode().equalsIgnoreCase("favorite");
         updateState(currentState -> {
-            currentState.showCycle = 0;
+            if (!favoritePractice) {
+                currentState.showCycle = 0;
+            }
             currentState.quizCycle = 0;
             currentState.mistakes = 0;
             currentState.lastMistake = 13;
@@ -118,6 +121,11 @@ public class PracticeViewModel extends AndroidViewModel {
         if (current == null)
             return;
 
+        if (!current.IsWrongAnswer) {
+            updateState(s -> s.IsWrongAnswer = true);
+            return;
+        }
+
         if (!current.isTimerRunning) {
             startTimer();
         }
@@ -172,7 +180,7 @@ public class PracticeViewModel extends AndroidViewModel {
         if (current == null)
             return;
 
-        if (current.quizCycle > (FIVE_WORD_SIZE * repeatPerSession) - 1)
+        if (FIVE_WORD_SIZE == 0 || current.quizCycle > (FIVE_WORD_SIZE * repeatPerSession) - 1)
             return;
 
         // If options are not generated or index out of bounds, return
@@ -180,7 +188,7 @@ public class PracticeViewModel extends AndroidViewModel {
             return;
 
         Word selectedWord = current.currentOptions.get(cardIndex);
-        Word correctWord = fiveWords.get(current.quizCycle);
+        Word correctWord = fiveWords.get(current.quizCycle % FIVE_WORD_SIZE);
 
         String answer = (languageId == 0) ? correctWord.getTranslation() : correctWord.getExtra();
         String selected = (languageId == 0) ? selectedWord.getTranslation() : selectedWord.getExtra();
@@ -226,6 +234,10 @@ public class PracticeViewModel extends AndroidViewModel {
             // Actually, original code: if (quizCycle == FIVE_WORD_SIZE) quizCycle = 0;
             // This implies it loops through the 5 words multiple times?
             // Yes, repeatPerSession = 5. So it loops 5 times.
+        }
+
+        if (FIVE_WORD_SIZE == 0) {
+            return;
         }
 
         // We need to handle the looping of quizCycle index for accessing fiveWords
