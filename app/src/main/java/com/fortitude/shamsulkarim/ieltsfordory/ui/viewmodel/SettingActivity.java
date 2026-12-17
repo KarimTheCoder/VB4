@@ -4,8 +4,6 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
-import android.view.Window;
-import android.view.WindowManager;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.Toast;
@@ -20,6 +18,7 @@ import com.fortitude.shamsulkarim.ieltsfordory.R;
 import com.fortitude.shamsulkarim.ieltsfordory.data.prefs.AppPreferences;
 import com.fortitude.shamsulkarim.ieltsfordory.databinding.ActivityNewSettingBinding;
 import com.fortitude.shamsulkarim.ieltsfordory.ui.MainActivity;
+import com.fortitude.shamsulkarim.ieltsfordory.utility.StatusBarBlend;
 import com.fortitude.shamsulkarim.ieltsfordory.utility.connectivity.ConnectivityHelper;
 import com.fortitude.shamsulkarim.ieltsfordory.utility.signin.SignInAndSync;
 import com.fortitude.shamsulkarim.ieltsfordory.utility.signin.SignInAndSyncCallback;
@@ -41,9 +40,7 @@ public class SettingActivity extends AppCompatActivity implements SignInAndSyncC
         binding = ActivityNewSettingBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
-        Window window = getWindow();
-        window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
-        window.setStatusBarColor(getColor(R.color.toolbar_background_color));
+        StatusBarBlend.paint(getWindow(), getColor(R.color.toolbar_background_color));
 
         prefs = AppPreferences.get(this);
         signInAndSync = new SignInAndSync(this, this);

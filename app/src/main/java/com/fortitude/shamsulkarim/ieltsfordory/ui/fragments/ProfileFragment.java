@@ -11,8 +11,6 @@ import android.view.MenuInflater;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.Window;
-import android.view.WindowManager;
 import android.widget.CompoundButton;
 import android.widget.Toast;
 
@@ -23,6 +21,7 @@ import androidx.fragment.app.Fragment;
 
 import com.fortitude.shamsulkarim.ieltsfordory.BuildConfig;
 import com.fortitude.shamsulkarim.ieltsfordory.R;
+import com.fortitude.shamsulkarim.ieltsfordory.utility.StatusBarBlend;
 import com.fortitude.shamsulkarim.ieltsfordory.data.prefs.AppPreferences;
 import com.fortitude.shamsulkarim.ieltsfordory.databinding.FragmentProfileFragmentBinding;
 import com.fortitude.shamsulkarim.ieltsfordory.ui.viewmodel.SettingActivity;
@@ -53,9 +52,8 @@ public class ProfileFragment extends Fragment {
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container,
             Bundle savedInstanceState) {
 
-        Window window = requireActivity().getWindow();
-        window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
-        window.setStatusBarColor(requireContext().getColor(R.color.toolbar_background_color));
+        StatusBarBlend.paint(requireActivity().getWindow(),
+                requireContext().getColor(R.color.toolbar_background_color));
         // Inflate the layout for this fragment
         binding = FragmentProfileFragmentBinding.inflate(inflater, container, false);
         View v = binding.getRoot();

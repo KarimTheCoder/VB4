@@ -73,8 +73,7 @@
         app:floatingSearch_showSearchKey="false"
         app:floatingSearch_suggestionsListAnimDuration="250"
         app:layout_constraintBottom_toBottomOf="@+id/favoriteToolbar"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="@+id/favoriteToolbar" />
+        app:layout_constraintStart_toStartOf="parent" />
 
 
     <View

@@ -8,7 +8,6 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
 import android.view.Window;
-import android.view.WindowManager;
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -25,6 +24,7 @@ import com.fortitude.shamsulkarim.ieltsfordory.data.prefs.AppPreferences;
 import com.fortitude.shamsulkarim.ieltsfordory.data.repository.VocabularyRepository;
 import com.fortitude.shamsulkarim.ieltsfordory.databinding.ActivityTrainFinishedBinding;
 import com.fortitude.shamsulkarim.ieltsfordory.ui.MainActivity;
+import com.fortitude.shamsulkarim.ieltsfordory.utility.StatusBarBlend;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -50,9 +50,7 @@ public class TrainFinishedActivity extends AppCompatActivity {
         binding = ActivityTrainFinishedBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
-        Window window = getWindow();
-        window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
-        window.setStatusBarColor(getColor(R.color.primary_background_color));
+        StatusBarBlend.paint(getWindow(), getColor(R.color.primary_background_color));
 
         repository = new VocabularyRepository(this);
         prefs = AppPreferences.get(this);

@@ -4,8 +4,6 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.Window;
-import android.view.WindowManager;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 
@@ -18,6 +16,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.arlib.floatingsearchview.FloatingSearchView;
 import com.fortitude.shamsulkarim.ieltsfordory.R;
 import com.fortitude.shamsulkarim.ieltsfordory.adapters.WordRecyclerViewAdapter;
+import com.fortitude.shamsulkarim.ieltsfordory.utility.StatusBarBlend;
 import com.fortitude.shamsulkarim.ieltsfordory.data.prefs.AppPreferences;
 import com.fortitude.shamsulkarim.ieltsfordory.data.repository.VocabularyRepository;
 import com.fortitude.shamsulkarim.ieltsfordory.databinding.FragmentNewWordBinding;
@@ -49,9 +48,8 @@ public class AllWordsFragment extends Fragment
         binding = FragmentNewWordBinding.inflate(inflater, container, false);
         View v = binding.getRoot();
 
-        Window window = requireActivity().getWindow();
-        window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
-        window.setStatusBarColor(requireContext().getColor(R.color.colorPrimary));
+        StatusBarBlend.paint(requireActivity().getWindow(), requireContext().getColor(R.color.colorPrimary));
+        StatusBarBlend.extendUnderStatusBar(binding.wordToolbar);
 
         repository = new VocabularyRepository(requireContext());
         prefs = AppPreferences.get(requireContext());

@@ -6,7 +6,6 @@ import android.media.MediaPlayer;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.Window;
-import android.view.WindowManager;
 
 import androidx.appcompat.app.AppCompatActivity;
 
@@ -14,6 +13,7 @@ import com.fortitude.shamsulkarim.ieltsfordory.BuildConfig;
 import com.fortitude.shamsulkarim.ieltsfordory.R;
 import com.fortitude.shamsulkarim.ieltsfordory.databinding.ActivityPracticeFinishedBinding;
 import com.fortitude.shamsulkarim.ieltsfordory.ui.MainActivity;
+import com.fortitude.shamsulkarim.ieltsfordory.utility.StatusBarBlend;
 import com.fortitude.shamsulkarim.ieltsfordory.ui.viewmodel.PracticeFinishedViewModel;
 import androidx.lifecycle.ViewModelProvider;
 
@@ -30,9 +30,7 @@ public class PracticeFinished extends AppCompatActivity {
         binding = ActivityPracticeFinishedBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
-        Window window = getWindow();
-        window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
-        window.setStatusBarColor(getColor(R.color.primary_background_color));
+        StatusBarBlend.paint(getWindow(), getColor(R.color.primary_background_color));
 
         viewModel = new ViewModelProvider(this).get(PracticeFinishedViewModel.class);
 

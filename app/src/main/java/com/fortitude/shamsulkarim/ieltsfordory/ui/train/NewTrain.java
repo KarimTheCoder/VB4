@@ -18,7 +18,6 @@ import android.util.Log;
 import android.util.TypedValue;
 import android.view.View;
 import android.view.Window;
-import android.view.WindowManager;
 import android.view.animation.AccelerateDecelerateInterpolator;
 import android.view.animation.AnticipateOvershootInterpolator;
 import android.view.animation.DecelerateInterpolator;
@@ -41,6 +40,7 @@ import com.fortitude.shamsulkarim.ieltsfordory.data.repository.FirebaseAudioRepo
 import com.fortitude.shamsulkarim.ieltsfordory.databinding.ActivityNewTrainBinding;
 import com.fortitude.shamsulkarim.ieltsfordory.ui.MainActivity;
 import com.fortitude.shamsulkarim.ieltsfordory.ui.viewmodel.NewTrainViewModel;
+import com.fortitude.shamsulkarim.ieltsfordory.utility.StatusBarBlend;
 import com.fortitude.shamsulkarim.ieltsfordory.utility.tts.TtsController;
 import com.github.ybq.android.spinkit.sprite.Sprite;
 import com.github.ybq.android.spinkit.style.ThreeBounce;
@@ -76,9 +76,8 @@ public class NewTrain extends AppCompatActivity
 
         viewModel = new ViewModelProvider(this).get(NewTrainViewModel.class);
 
-        Window window = getWindow();
-        window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
-        window.setStatusBarColor(getColor(R.color.colorPrimary));
+        StatusBarBlend.paint(getWindow(), getColor(R.color.colorPrimary));
+        StatusBarBlend.extendUnderStatusBar(binding.topBackground);
 
         ttsController = new TtsController(this);
         audioRepository = new FirebaseAudioRepository();
@@ -735,9 +734,7 @@ public class NewTrain extends AppCompatActivity
         binding.topBackground.setBackgroundColor(getColor(R.color.red));
         setNextButtonColor(getColor(R.color.red));
         binding.progress1.setProgressColor(Color.WHITE);
-        Window window = getWindow();
-        window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
-        window.setStatusBarColor(getColor(R.color.red));
+        StatusBarBlend.paint(getWindow(), getColor(R.color.red));
         binding.trainCircle1.setBackground(ContextCompat.getDrawable(this, R.drawable.red_bottom_bar_dot));
         binding.trainCircle2.setBackground(ContextCompat.getDrawable(this, R.drawable.red_bottom_bar_dot));
         binding.trainCircle3.setBackground(ContextCompat.getDrawable(this, R.drawable.red_bottom_bar_dot));
@@ -749,9 +746,7 @@ public class NewTrain extends AppCompatActivity
         setNextButtonColor(getColor(R.color.green));
 
         binding.progress1.setProgressColor(Color.WHITE);
-        Window window = getWindow();
-        window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
-        window.setStatusBarColor(getColor(R.color.green));
+        StatusBarBlend.paint(getWindow(), getColor(R.color.green));
 
         binding.trainCircle1.setBackground(ContextCompat.getDrawable(this, R.drawable.green_bottom_bar_dot));
         binding.trainCircle2.setBackground(ContextCompat.getDrawable(this, R.drawable.green_bottom_bar_dot));

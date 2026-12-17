@@ -5,8 +5,6 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.Window;
-import android.view.WindowManager;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -17,6 +15,7 @@ import com.fortitude.shamsulkarim.ieltsfordory.data.prefs.AppPreferences;
 import com.fortitude.shamsulkarim.ieltsfordory.data.repository.VocabularyRepository;
 import com.fortitude.shamsulkarim.ieltsfordory.databinding.HomeFragmentBinding;
 import com.fortitude.shamsulkarim.ieltsfordory.ui.train.PretrainActivity;
+import com.fortitude.shamsulkarim.ieltsfordory.utility.StatusBarBlend;
 
 /**
  * Created by Shamsul Karim on 13-Dec-16.
@@ -36,9 +35,8 @@ public class HomeFragment extends Fragment {
         View v = binding.getRoot();
 
         prefs = AppPreferences.get(requireContext());
-        Window window = requireActivity().getWindow();
-        window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
-        window.setStatusBarColor(requireContext().getColor(R.color.primary_background_color));
+        StatusBarBlend.paint(requireActivity().getWindow(),
+                requireContext().getColor(R.color.primary_background_color));
 
         repository = new VocabularyRepository(requireContext());
 

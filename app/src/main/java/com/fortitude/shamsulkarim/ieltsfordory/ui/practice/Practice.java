@@ -16,7 +16,6 @@ import android.text.style.RelativeSizeSpan;
 import android.util.DisplayMetrics;
 import android.view.View;
 import android.view.Window;
-import android.view.WindowManager;
 import android.view.animation.AccelerateDecelerateInterpolator;
 import android.view.animation.AnticipateOvershootInterpolator;
 import android.view.animation.DecelerateInterpolator;
@@ -36,6 +35,7 @@ import com.fortitude.shamsulkarim.ieltsfordory.data.models.Word;
 import com.fortitude.shamsulkarim.ieltsfordory.data.prefs.AppPreferences;
 import com.fortitude.shamsulkarim.ieltsfordory.databinding.ActivityNewTrainBinding;
 import com.fortitude.shamsulkarim.ieltsfordory.ui.MainActivity;
+import com.fortitude.shamsulkarim.ieltsfordory.utility.StatusBarBlend;
 import com.fortitude.shamsulkarim.ieltsfordory.utility.tts.TtsController;
 import com.github.ybq.android.spinkit.sprite.Sprite;
 import com.github.ybq.android.spinkit.style.ThreeBounce;
@@ -64,9 +64,8 @@ public class Practice extends AppCompatActivity
         binding = ActivityNewTrainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
-        Window window = getWindow();
-        window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
-        window.setStatusBarColor(getColor(R.color.colorPrimary));
+        StatusBarBlend.paint(getWindow(), getColor(R.color.colorPrimary));
+        StatusBarBlend.extendUnderStatusBar(binding.topBackground);
 
         prefs = AppPreferences.get(this);
         viewModel = new ViewModelProvider(this).get(PracticeViewModel.class);
@@ -404,9 +403,7 @@ public class Practice extends AppCompatActivity
         binding.topBackground.setBackgroundColor(getColor(R.color.red));
         setNextButtonColor(getColor(R.color.red));
         binding.progress1.setProgressColor(Color.WHITE);
-        Window window = getWindow();
-        window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
-        window.setStatusBarColor(getColor(R.color.red));
+        StatusBarBlend.paint(getWindow(), getColor(R.color.red));
         binding.trainCircle1.setBackground(ContextCompat.getDrawable(this, R.drawable.red_bottom_bar_dot));
         binding.trainCircle2.setBackground(ContextCompat.getDrawable(this, R.drawable.red_bottom_bar_dot));
         binding.trainCircle3.setBackground(ContextCompat.getDrawable(this, R.drawable.red_bottom_bar_dot));
@@ -417,9 +414,7 @@ public class Practice extends AppCompatActivity
         binding.topBackground.setBackgroundColor(getColor(R.color.green));
         setNextButtonColor(getColor(R.color.green));
         binding.progress1.setProgressColor(Color.WHITE);
-        Window window = getWindow();
-        window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
-        window.setStatusBarColor(getColor(R.color.green));
+        StatusBarBlend.paint(getWindow(), getColor(R.color.green));
         binding.trainCircle1.setBackground(ContextCompat.getDrawable(this, R.drawable.green_bottom_bar_dot));
         binding.trainCircle2.setBackground(ContextCompat.getDrawable(this, R.drawable.green_bottom_bar_dot));
         binding.trainCircle3.setBackground(ContextCompat.getDrawable(this, R.drawable.green_bottom_bar_dot));
