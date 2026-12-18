@@ -1,0 +1,781 @@
+# VB4 project management
+
+Crash investigation board for Vocabulary Builder 4.7. Each finding from the Pixel 4 pass is a separate ticket.
+
+**Device:** Pixel 4 (`flame`), Android 13  
+**Build tested:** `com.fortitude.apps.vocabularybuilder` 4.7 (67), free debug  
+**Last updated:** 2026-12-18
+
+## Board
+
+| Status | Count |
+|---|---|
+| Open | 16 |
+| In progress | 0 |
+| Done | 19 |
+| Blocked | 1 |
+
+### Open
+
+- [VB4-002](#vb4-002) Train quiz crashes when 1–3 unlearned words remain
+- [VB4-004](#vb4-004) `MediaPlayer.create()` can return null, then `.start()`
+- [VB4-005](#vb4-005) Delayed handlers can run after Train/Practice is destroyed
+- [VB4-006](#vb4-006) Short SQLite load can index past learned/favorite state
+- [VB4-007](#vb4-007) Spanish path can NPE on null `wordSL`
+- [VB4-008](#vb4-008) Unfavorite uses adapter position after `remove`
+- [VB4-009](#vb4-009) Word adapters click with `NO_POSITION`
+- [VB4-010](#vb4-010) Sign-in sync can crash on dirty Firebase data
+- [VB4-011](#vb4-011) Fragment `binding = null` while scroll/search/picker still runs
+- [VB4-012](#vb4-012) `MediaPlayer.prepare()` on the main thread
+- [VB4-013](#vb4-013) Full vocabulary load on the main thread
+- [VB4-014](#vb4-014) Train finished `parseInt` and null favorite fields
+- [VB4-015](#vb4-015) Audio temp file can stay null
+- [VB4-016](#vb4-016) Practice timer keeps running after the activity is gone
+- [VB4-017](#vb4-017) Re-favorite uses `word.level`, which is often null
+- [VB4-018](#vb4-018) Train `mistakeCollector` can go out of range after a subset pick
+
+### Blocked
+
+- [VB4-019](#vb4-019) Last-answer leave race during the 200 ms finish delay
+
+### Done
+
+- [VB4-001](#vb4-001) Practice crashes when a learned level has 1–3 words
+- [VB4-003](#vb4-003) Learned practice buttons ignore the target level’s word count
+- [VB4-020](#vb4-020) Home launch with pronunciation arrays
+- [VB4-021](#vb4-021) Words, Learned, Favorite, Profile, Settings screens
+- [VB4-022](#vb4-022) Spanish train with 3 words per session
+- [VB4-023](#vb4-023) Finish train with sound on
+- [VB4-024](#vb4-024) Unfavorite the last favorite
+- [VB4-025](#vb4-025) Favorite practice with fewer than 5 words
+- [VB4-026](#vb4-026) Favorite practice with enough words
+- [VB4-027](#vb4-027) Beginner learned practice with enough words
+- [VB4-028](#vb4-028) Practice with 0 learned words
+- [VB4-029](#vb4-029) Train with 0 words left
+- [VB4-030](#vb4-030) Leave train or practice mid-session
+- [VB4-031](#vb4-031) Fling a list, then switch tabs
+- [VB4-032](#vb4-032) Search, then tap favorite
+- [VB4-033](#vb4-033) Rotate during train
+- [VB4-034](#vb4-034) Back during launch
+- [VB4-035](#vb4-035) Reminder broadcast
+- [VB4-036](#vb4-036) Google sign-in, then cancel
+
+---
+
+## Open tickets
+
+### VB4-002
+
+**Train quiz crashes when 1–3 unlearned words remain**
+
+| Field | Value |
+|---|---|
+| Status | Open |
+| Priority | P0 |
+| Type | Crash |
+| Device result | Reproduced on Pixel 4 |
+
+**What happens**  
+`NewTrainViewModel.gettingAnswer()` always pulls 4 distractors from the remaining unlearned list. With 3 unlearned words left, DONE on the vocab dialog throws `IndexOutOfBoundsException: Index 3 out of bounds for length 3`.
+
+A 3-word session is fine when at least 4 unlearned words still exist. The crash is the leftover count.
+
+**Reproduce**  
+1. Leave 3 unlearned words in a level.  
+2. Home → that level → LEARN.  
+3. Tap Next through the cards.  
+4. Tap DONE on “Which vocabularies do you want to test?”
+
+**Evidence**  
+Crash at `NewTrainViewModel.java:131`, called from `NewTrain.cycleQuiz()`.
+
+**Files**  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/viewmodel/NewTrainViewModel.java`  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/train/NewTrain.java`
+
+---
+
+### VB4-004
+
+**`MediaPlayer.create()` can return null, then `.start()`**
+
+| Field | Value |
+|---|---|
+| Status | Open |
+| Priority | P1 |
+| Type | Crash risk |
+| Device result | Not reproduced on Pixel 4 |
+
+**What happens**  
+Sound defaults to on. `MediaPlayer.create()` returns null if the raw resource cannot be prepared. The next `.start()` is an NPE. Players are also created without `release()`.
+
+**Reproduce**  
+Keep sound on. Answer a quiz card, or finish train/practice. More likely under memory pressure.
+
+**Files**  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/practice/Practice.java`  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/train/NewTrain.java`  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/train/TrainFinishedActivity.java`  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/practice/PracticeFinished.java`
+
+---
+
+### VB4-005
+
+**Delayed handlers can run after Train/Practice is destroyed**
+
+| Field | Value |
+|---|---|
+| Status | Open |
+| Priority | P1 |
+| Type | Crash risk |
+| Device result | Mid-session leave held; finish-delay race not completed |
+
+**What happens**  
+Train and Practice post 200 ms callbacks that touch `binding` and start the finished activity. Those handlers are not removed in `onDestroy()`.
+
+**Reproduce**  
+Finish the last quiz answer, then Back → OK within about 200 ms. Also leave during the first-word 200 ms animation delay.
+
+**Files**  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/train/NewTrain.java`  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/practice/Practice.java`
+
+---
+
+### VB4-006
+
+**Short SQLite load can index past learned/favorite state**
+
+| Field | Value |
+|---|---|
+| Status | Open |
+| Priority | P1 |
+| Type | Crash risk |
+| Device result | Not tested with a shortened DB |
+
+**What happens**  
+Data sources index `learnedStates.get(i)` and `favoriteStates.get(i)` by array index. Splash `onFailed()` is empty. If Main opens with a short DB, Home can throw `IndexOutOfBoundsException`.
+
+**Reproduce**  
+Shorten a vocab table, relaunch, and open Home if `DatabaseChecker` still treats the DB as loaded.
+
+**Files**  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/data/source/IELTSDataSource.java`  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/initial/SplashScreen.java`  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/data/utils/DatabaseChecker.java`
+
+---
+
+### VB4-007
+
+**Spanish path can NPE on null `wordSL`**
+
+| Field | Value |
+|---|---|
+| Status | Open |
+| Priority | P2 |
+| Type | Crash risk |
+| Device result | Spanish train held when words came from data sources |
+
+**What happens**  
+`Word.getWordSL()` returns the raw field. Some constructors never call `setWordSL()`. Practice and the train quiz header do not catch NPE. `NewTrainRecyclerView` always calls `getWordSL().length()`.
+
+**Reproduce**  
+Turn Spanish on, then open a flow that builds `Word` without second-language fields, such as Train finished.
+
+**Files**  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/data/models/Word.java`  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/practice/Practice.java`  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/train/NewTrain.java`  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/adapters/NewTrainRecyclerView.java`
+
+---
+
+### VB4-008
+
+**Unfavorite uses adapter position after `remove`**
+
+| Field | Value |
+|---|---|
+| Status | Open |
+| Priority | P2 |
+| Type | Crash risk |
+| Device result | Unfavoriting down through the last item held on Pixel 4 |
+
+**What happens**  
+After `words.remove(getBindingAdapterPosition())`, the holder position can be `NO_POSITION` (`-1`) or past the new end. The code then removes and notifies with that position again.
+
+**Reproduce**  
+Favorite several words, open Favorite, unfavorite the last card, or unfavorite while the list is settling.
+
+**Files**  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/adapters/FavoriteRecyclerViewAdapter.java`
+
+---
+
+### VB4-009
+
+**Word adapters click with `NO_POSITION`**
+
+| Field | Value |
+|---|---|
+| Status | Open |
+| Priority | P2 |
+| Type | Crash risk |
+| Device result | Search then favorite held; fling-and-tap during recycle not fully stressed |
+
+**What happens**  
+Clicks during recycle, filter, or remove use `getBindingAdapterPosition()` with no `NO_POSITION` check.
+
+**Reproduce**  
+On Words or Learned, fling the list and tap speaker/favorite as a row is recycled. On Train finished, tap Unlearn/Favorite on a row that is updating.
+
+**Files**  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/adapters/FavoriteRecyclerViewAdapter.java`  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/adapters/WordRecyclerViewAdapter.java`  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/adapters/TrainFinishedWordRecyclerView.java`
+
+---
+
+### VB4-010
+
+**Sign-in sync can crash on dirty Firebase data**
+
+| Field | Value |
+|---|---|
+| Status | Open |
+| Priority | P2 |
+| Type | Crash risk |
+| Device result | Sign-in cancel held; dirty cloud node not tested |
+
+**What happens**  
+Sync assumes a fixed `strData[9]`, calls `Integer.parseInt` on cloud strings, and can show a dialog after Settings is finishing (`BadTokenException`). A non-String child can throw `DatabaseException` on the main thread.
+
+**Reproduce**  
+Settings → Google sign-in on an account whose Firebase node has a missing, non-numeric, or non-String learned field. Or sign in, then Back before the sync dialog.
+
+**Files**  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/utility/signin/SignInAndSync.java`
+
+---
+
+### VB4-011
+
+**Fragment `binding = null` while scroll/search/picker still runs**
+
+| Field | Value |
+|---|---|
+| Status | Open |
+| Priority | P2 |
+| Type | Crash risk |
+| Device result | Fling then tab switch held; time picker leave held |
+
+**What happens**  
+`onDestroyView()` nulls binding. Scroll listeners and the reminder time-picker callback still use it.
+
+**Reproduce**  
+On Favorite, Learned, or Words, fling, then switch bottom tabs before the fling ends. On Profile, open the reminder time picker, switch tabs, then confirm a time.
+
+**Files**  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/fragments/FavoriteFragment.java`  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/fragments/LearnedFragment.java`  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/fragments/AllWordsFragment.java`  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/fragments/ProfileFragment.java`
+
+---
+
+### VB4-012
+
+**`MediaPlayer.prepare()` on the main thread**
+
+| Field | Value |
+|---|---|
+| Status | Open |
+| Priority | P2 |
+| Type | ANR risk |
+| Device result | Not reproduced as a process kill |
+
+**What happens**  
+Firebase download callbacks run on the main thread and call synchronous `prepare()`. A slow or corrupt mp3 can freeze the UI long enough for the watchdog to kill the process.
+
+**Reproduce**  
+Train a word and tap the speaker on a slow network, or with a large/corrupt audio file.
+
+**Files**  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/train/NewTrain.java`  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/adapters/NewTrainRecyclerView.java`  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/adapters/WordRecyclerViewAdapter.java`  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/adapters/FavoriteRecyclerViewAdapter.java`
+
+---
+
+### VB4-013
+
+**Full vocabulary load on the main thread**
+
+| Field | Value |
+|---|---|
+| Status | Open |
+| Priority | P2 |
+| Type | ANR risk |
+| Device result | Pixel 4 stayed responsive |
+
+**What happens**  
+Home, Words, Learned, Favorite, Pretrain, and launch DB checks query or merge full word lists on the main thread.
+
+**Reproduce**  
+Cold start after DB init, or open Words and switch Beginner/Intermediate/Advance quickly on a slower device.
+
+**Files**  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/fragments/HomeFragment.java`  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/data/repository/VocabularyRepository.java`  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/data/utils/DatabaseChecker.java`
+
+---
+
+### VB4-014
+
+**Train finished `parseInt` and null favorite fields**
+
+| Field | Value |
+|---|---|
+| Status | Open |
+| Priority | P2 |
+| Type | Crash risk |
+| Device result | Normal finished screen held |
+
+**What happens**  
+`TrainFinishedActivity` builds words with `Integer.parseInt` on `WORDDATABASEPOS`. A non-numeric value crashes. `mostMistakenWord.isFavorite` can NPE if it is null. Favorite/Unlearn on the mistaken card NPEs if `mostMistakenWord` is null.
+
+**Reproduce**  
+Corrupt JustLearned `WORDDATABASEPOS`, then finish a Beginner train.
+
+**Files**  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/train/TrainFinishedActivity.java`
+
+---
+
+### VB4-015
+
+**Audio temp file can stay null**
+
+| Field | Value |
+|---|---|
+| Status | Open |
+| Priority | P3 |
+| Type | Crash risk |
+| Device result | Not tested with a full disk |
+
+**What happens**  
+`File.createTempFile` failure is swallowed, `localFile` stays null, and Firebase `getFile(localFile)` NPEs.
+
+**Reproduce**  
+Fill device storage, then open a train card or tap speaker on Words/Favorite.
+
+**Files**  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/adapters/NewTrainRecyclerView.java`  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/adapters/WordRecyclerViewAdapter.java`  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/adapters/FavoriteRecyclerViewAdapter.java`
+
+---
+
+### VB4-016
+
+**Practice timer keeps running after the activity is gone**
+
+| Field | Value |
+|---|---|
+| Status | Open |
+| Priority | P3 |
+| Type | Lifecycle |
+| Device result | Leave mid-practice held |
+
+**What happens**  
+`PracticeViewModel` starts a `Timer` that is never cancelled in `onCleared()`. Combined with Practice’s 200 ms finish handler, leaving right after the last answer is the risky window.
+
+**Reproduce**  
+Start Practice, tap Next, then leave immediately. Watch logcat for timer callbacks.
+
+**Files**  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/practice/PracticeViewModel.java`
+
+---
+
+### VB4-017
+
+**Re-favorite uses `word.level`, which is often null**
+
+| Field | Value |
+|---|---|
+| Status | Open |
+| Priority | P3 |
+| Type | Crash risk |
+| Device result | Favorite/unfavorite from the Favorite list held |
+
+**What happens**  
+The re-favorite branch calls `word.level.equalsIgnoreCase(...)`. Data-source words store the exam type in `vocabularyType`; `level` is often null.
+
+**Reproduce**  
+Favorite → tap favorite to remove → if the re-favorite branch runs with `level == null`, crash.
+
+**Files**  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/adapters/FavoriteRecyclerViewAdapter.java`
+
+---
+
+### VB4-018
+
+**Train `mistakeCollector` can go out of range after a subset pick**
+
+| Field | Value |
+|---|---|
+| Status | Open |
+| Priority | P3 |
+| Type | Crash risk |
+| Device result | Full 3-word selection held when enough unlearned words remained |
+
+**What happens**  
+After the vocab dialog, `FIVE_WORD_SIZE` is updated after the first `quizWords()`. A wrong answer writes `mistakeCollector[quizCycle]`. If `quizCycle` ever exceeds the original collector length, that is an `ArrayIndexOutOfBoundsException`.
+
+**Reproduce**  
+Uncheck some words in the vocab dialog, then answer wrong.
+
+**Files**  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/train/NewTrain.java`
+
+---
+
+## Blocked tickets
+
+### VB4-019
+
+**Last-answer leave race during the 200 ms finish delay**
+
+| Field | Value |
+|---|---|
+| Status | Blocked |
+| Priority | P1 |
+| Type | Crash risk |
+| Device result | Incomplete |
+
+**What happens**  
+Same handler path as VB4-005. The Pixel 4 run started a train session, but the quiz stalled on a wrong Impact answer, so the finish delay never ran.
+
+**Reproduce**  
+Finish the last correct answer, then Back → OK within about 200 ms.
+
+**Blocker**  
+Needs a clean last-answer pass with correct answers only.
+
+**Files**  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/train/NewTrain.java`  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/practice/Practice.java`
+
+---
+
+## Done tickets
+
+### VB4-001
+
+**Practice crashes when a learned level has 1–3 words**
+
+| Field | Value |
+|---|---|
+| Status | Done |
+| Priority | P0 |
+| Type | Crash |
+| Device result | Fixed and retested on Pixel 4 |
+
+**What happens**  
+`Practice.updateUi()` always reads answer options `0..3`. `PracticeViewModel.generateOptions()` only builds as many options as there are learned words. With 3 learned words the quiz throws `IndexOutOfBoundsException: Index 3 out of bounds for length 3`.
+
+**Fix**  
+Practice now always builds four unique choices, filling missing distractors from the rest of that level. Learned practice quizzes immediately, like Favorite, and shows the definition only after a mistake. Learned and Favorite practice can start with 1 or more words.
+
+**Retest**  
+On Pixel 4 with 6 Beginner and 3 Advance learned words: Learned → Beginner spinner → Advance opened a 4-choice quiz with no crash. A wrong answer showed the definition; Next returned to the quiz. Beginner practice with 6 words also opened quiz-first. Favorite practice with 1 word opened a 4-choice quiz, filling distractors from the rest of the level.
+
+**Files**  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/practice/Practice.java`  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/practice/PracticeViewModel.java`
+
+---
+
+### VB4-003
+
+**Learned practice buttons ignore the target level’s word count**
+
+| Field | Value |
+|---|---|
+| Status | Done |
+| Priority | P0 |
+| Type | Bug |
+| Device result | Fixed and retested on Pixel 4 |
+
+**What happens**  
+Advance and Intermediate practice buttons check `words.size()` for the spinner’s current list, then start Practice for a different level. That is how VB4-001 and VB4-028 were reached from the UI. Beginner reloads its own list before the size check.
+
+**Fix**  
+Each Learned practice button now checks that target level’s learned count. Practice starts when the target level has at least 1 learned word.
+
+**Retest**  
+With the spinner on Beginner and 0 Intermediate learned words, tapping Intermediate showed a toast and stayed on Learned.
+
+**Files**  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/fragments/LearnedFragment.java`
+
+---
+
+### VB4-020
+
+**Home launch with pronunciation arrays**
+
+| Field | Value |
+|---|---|
+| Status | Done |
+| Priority | P0 |
+| Type | Verification |
+| Device result | Held |
+
+Cold start opened Home. Installed APK word and pronunciation arrays match. Source XML counts that looked short were a parser miss.
+
+---
+
+### VB4-021
+
+**Words, Learned, Favorite, Profile, Settings screens**
+
+| Field | Value |
+|---|---|
+| Status | Done |
+| Priority | P1 |
+| Type | Verification |
+| Device result | Held |
+
+Bottom tabs, Words spinner levels, empty Favorite, Profile, and Settings all opened without a crash.
+
+---
+
+### VB4-022
+
+**Spanish train with 3 words per session**
+
+| Field | Value |
+|---|---|
+| Status | Done |
+| Priority | P1 |
+| Type | Verification |
+| Device result | Held |
+
+Spanish was on and words per session was 3. Train showed cards, opened the vocab dialog, ran the quiz, and reached the finished screen while enough unlearned words remained.
+
+---
+
+### VB4-023
+
+**Finish train with sound on**
+
+| Field | Value |
+|---|---|
+| Status | Done |
+| Priority | P1 |
+| Type | Verification |
+| Device result | Held |
+
+Train finished opened with sound enabled. `MediaPlayer.create()` succeeded on this phone.
+
+---
+
+### VB4-024
+
+**Unfavorite the last favorite**
+
+| Field | Value |
+|---|---|
+| Status | Done |
+| Priority | P2 |
+| Type | Verification |
+| Device result | Held |
+
+Removing favorites down through the last item did not crash. The adapter position bug in VB4-008 is still open.
+
+---
+
+### VB4-025
+
+**Favorite practice with fewer than 5 words**
+
+| Field | Value |
+|---|---|
+| Status | Done |
+| Priority | P2 |
+| Type | Verification |
+| Device result | Held |
+
+Empty Favorite practice showed a toast and stayed on the list.
+
+---
+
+### VB4-026
+
+**Favorite practice with enough words**
+
+| Field | Value |
+|---|---|
+| Status | Done |
+| Priority | P1 |
+| Type | Verification |
+| Device result | Held |
+
+Favorite practice started and quiz cards were answered without a crash.
+
+---
+
+### VB4-027
+
+**Beginner learned practice with enough words**
+
+| Field | Value |
+|---|---|
+| Status | Done |
+| Priority | P1 |
+| Type | Verification |
+| Device result | Held |
+
+Beginner learned practice opened and Next worked when the learned list had enough words.
+
+---
+
+### VB4-028
+
+**Practice with 0 learned words**
+
+| Field | Value |
+|---|---|
+| Status | Done |
+| Priority | P1 |
+| Type | Verification |
+| Device result | Held |
+
+Intermediate practice with 0 learned words jumped to the finished screen with “0 words were reviewed.” PRACTICE AGAIN did the same. VB4-003 now checks the target level count, and Practice finishes immediately if it is opened with 0 words.
+
+---
+
+### VB4-029
+
+**Train with 0 words left**
+
+| Field | Value |
+|---|---|
+| Status | Done |
+| Priority | P1 |
+| Type | Verification |
+| Device result | Held |
+
+LEARN opened an empty session, DONE skipped the quiz, and the finished screen showed “0 new words learned.” STUDY MORE repeated that path without a crash.
+
+---
+
+### VB4-030
+
+**Leave train or practice mid-session**
+
+| Field | Value |
+|---|---|
+| Status | Done |
+| Priority | P2 |
+| Type | Verification |
+| Device result | Held |
+
+Back → OK during train and practice returned to Main without a crash.
+
+---
+
+### VB4-031
+
+**Fling a list, then switch tabs**
+
+| Field | Value |
+|---|---|
+| Status | Done |
+| Priority | P2 |
+| Type | Verification |
+| Device result | Held |
+
+Flinging Words, then switching to Home, did not crash. Binding-null risk remains VB4-011.
+
+---
+
+### VB4-032
+
+**Search, then tap favorite**
+
+| Field | Value |
+|---|---|
+| Status | Done |
+| Priority | P2 |
+| Type | Verification |
+| Device result | Held |
+
+Searching Words for Impact, then tapping favorite, did not crash.
+
+---
+
+### VB4-033
+
+**Rotate during train**
+
+| Field | Value |
+|---|---|
+| Status | Done |
+| Priority | P2 |
+| Type | Verification |
+| Device result | Held |
+
+Train stayed up after a rotation request. The first rotate check was a USB drop, not an app crash.
+
+---
+
+### VB4-034
+
+**Back during launch**
+
+| Field | Value |
+|---|---|
+| Status | Done |
+| Priority | P2 |
+| Type | Verification |
+| Device result | Held |
+
+Launch, then Back, then relaunch opened Home without a crash.
+
+---
+
+### VB4-035
+
+**Reminder broadcast**
+
+| Field | Value |
+|---|---|
+| Status | Done |
+| Priority | P2 |
+| Type | Verification |
+| Device result | Held |
+
+A direct `AlarmReceiver` broadcast completed without a crash. Shell cannot send `BOOT_COMPLETED`. The reminder time picker did not open while the reminder switch was off.
+
+---
+
+### VB4-036
+
+**Google sign-in, then cancel**
+
+| Field | Value |
+|---|---|
+| Status | Done |
+| Priority | P2 |
+| Type | Verification |
+| Device result | Held |
+
+Settings → SIGN IN opened the account picker. Back returned to Settings, then SAVE returned Home, without a crash. Dirty Firebase data is still VB4-010.

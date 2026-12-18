@@ -187,40 +187,28 @@ public class LearnedFragment extends Fragment
                 sheetColor, fabColor);
 
         binding.advanceFab.setOnClickListener(view -> {
-            prefs.setPracticeMode("learned");
-            prefs.setLevel("advance");
-
-            if (words.size() >= 5) {
-                requireContext().startActivity(new Intent(getContext(), Practice.class));
-            } else {
-                Toast.makeText(getContext(), "There must be atleast five words", Toast.LENGTH_SHORT).show();
-            }
+            startLearnedPractice("advance", repository.getAdvanceLearnedCount());
         });
 
         binding.intermediateFab.setOnClickListener(view -> {
-            prefs.setPracticeMode("learned");
-            prefs.setLevel("intermediate");
-
-            if (words.size() >= 5) {
-                requireContext().startActivity(new Intent(getContext(), Practice.class));
-            } else {
-                Toast.makeText(getContext(), "There must be atleast five words", Toast.LENGTH_SHORT).show();
-            }
+            startLearnedPractice("intermediate", repository.getIntermediateLearnedCount());
         });
 
         binding.beginnerFab.setOnClickListener(view -> {
-            prefs.setPracticeMode("learned");
-            prefs.setLevel("beginner");
-
-            getBeginnerWordData();
-
-            if (words.size() >= 5) {
-                requireContext().startActivity(new Intent(getContext(), Practice.class));
-            } else {
-                Toast.makeText(getContext(), "There must be atleast five words", Toast.LENGTH_SHORT).show();
-            }
+            startLearnedPractice("beginner", repository.getBeginnerLearnedCount());
             isShowingFabOption = false;
         });
+    }
+
+    private void startLearnedPractice(String practiceLevel, int learnedCount) {
+        prefs.setPracticeMode("learned");
+        prefs.setLevel(practiceLevel);
+
+        if (learnedCount >= 1) {
+            requireContext().startActivity(new Intent(getContext(), Practice.class));
+        } else {
+            Toast.makeText(getContext(), "No learned words in this level", Toast.LENGTH_SHORT).show();
+        }
     }
 
     /// // Spinner--------------------------

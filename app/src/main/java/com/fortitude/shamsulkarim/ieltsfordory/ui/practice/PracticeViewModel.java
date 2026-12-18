@@ -21,12 +21,17 @@ import java.util.TimerTask;
 
 public class PracticeViewModel extends AndroidViewModel {
 
+    private static final int OPTION_COUNT = 4;
+
     private final MutableLiveData<PracticeUiState> _uiState = new MutableLiveData<>(new PracticeUiState());
     public final LiveData<PracticeUiState> uiState = _uiState;
 
     private final VocabularyRepository repository;
     private final AppPreferences prefs;
     private final List<Word> fiveWords = new ArrayList<>();
+    private final List<Word> beginnerVocabulary = new ArrayList<>();
+    private final List<Word> intermediateVocabulary = new ArrayList<>();
+    private final List<Word> advanceVocabulary = new ArrayList<>();
 
     private int FIVE_WORD_SIZE = 0;
     private int repeatPerSession = 5;
@@ -57,12 +62,10 @@ public class PracticeViewModel extends AndroidViewModel {
         }
 
         addingNewWords();
+        cacheLevelVocabulary();
 
-        boolean favoritePractice = prefs.getPracticeMode().equalsIgnoreCase("favorite");
         updateState(currentState -> {
-            if (!favoritePractice) {
-                currentState.showCycle = 0;
-            }
+            currentState.showCycle = FIVE_WORD_SIZE;
             currentState.quizCycle = 0;
             currentState.mistakes = 0;
             currentState.lastMistake = 13;
@@ -75,8 +78,7 @@ public class PracticeViewModel extends AndroidViewModel {
             }
         });
 
-        // If we start with quiz (e.g. favorite mode), generate options immediately
-        if (_uiState.getValue().showCycle >= FIVE_WORD_SIZE) {
+        if (FIVE_WORD_SIZE > 0) {
             generateOptions();
         }
     }
@@ -90,8 +92,6 @@ public class PracticeViewModel extends AndroidViewModel {
             for (int i = 0; i < fiveWords.size(); i++) {
                 fiveWords.get(i).setSeen(false);
             }
-            int startCycle = fiveWords.size();
-            updateState(s -> s.showCycle = startCycle);
         }
 
         if (practice.equalsIgnoreCase("learned")) {
@@ -103,6 +103,15 @@ public class PracticeViewModel extends AndroidViewModel {
 
         prefs.setFavoriteWordCount(fiveWords.size());
         FIVE_WORD_SIZE = fiveWords.size();
+    }
+
+    private void cacheLevelVocabulary() {
+        beginnerVocabulary.clear();
+        intermediateVocabulary.clear();
+        advanceVocabulary.clear();
+        beginnerVocabulary.addAll(repository.getBeginnerVocabulary());
+        intermediateVocabulary.addAll(repository.getIntermediateVocabulary());
+        advanceVocabulary.addAll(repository.getAdvanceVocabulary());
     }
 
     private void getLearnedWords() {
@@ -141,7 +150,6 @@ public class PracticeViewModel extends AndroidViewModel {
                 }
             });
 
-            // If we just finished showing words, prepare for quiz
             if (_uiState.getValue().showCycle >= FIVE_WORD_SIZE) {
                 generateOptions();
             }
@@ -183,15 +191,14 @@ public class PracticeViewModel extends AndroidViewModel {
         if (FIVE_WORD_SIZE == 0 || current.quizCycle > (FIVE_WORD_SIZE * repeatPerSession) - 1)
             return;
 
-        // If options are not generated or index out of bounds, return
         if (current.currentOptions.isEmpty() || cardIndex < 0 || cardIndex >= current.currentOptions.size())
             return;
 
         Word selectedWord = current.currentOptions.get(cardIndex);
         Word correctWord = fiveWords.get(current.quizCycle % FIVE_WORD_SIZE);
 
-        String answer = (languageId == 0) ? correctWord.getTranslation() : correctWord.getExtra();
-        String selected = (languageId == 0) ? selectedWord.getTranslation() : selectedWord.getExtra();
+        String answer = displayedAnswer(correctWord);
+        String selected = displayedAnswer(selectedWord);
 
         if (selected.equalsIgnoreCase(answer)) {
             totalCorrects++;
@@ -226,36 +233,27 @@ public class PracticeViewModel extends AndroidViewModel {
         if (current == null)
             return;
 
-        // Reset quiz cycle if needed (from original logic)
-        if (current.quizCycle == FIVE_WORD_SIZE) {
-            // current.quizCycle = 0; // Original logic had this check but it's confusing.
-            // If quizCycle == FIVE_WORD_SIZE, it might mean we wrapped around?
-            // Let's assume quizCycle grows monotonically until limit.
-            // Actually, original code: if (quizCycle == FIVE_WORD_SIZE) quizCycle = 0;
-            // This implies it loops through the 5 words multiple times?
-            // Yes, repeatPerSession = 5. So it loops 5 times.
-        }
-
         if (FIVE_WORD_SIZE == 0) {
             return;
         }
 
-        // We need to handle the looping of quizCycle index for accessing fiveWords
         int wordIndex = current.quizCycle % FIVE_WORD_SIZE;
 
         if (current.quizCycle <= (FIVE_WORD_SIZE * repeatPerSession) - 1) {
             Word word = fiveWords.get(wordIndex);
-            List<Word> options = new ArrayList<>(fiveWords);
-            Collections.shuffle(options);
-
             List<Word> finalOptions = new ArrayList<>();
-            for (int i = 0; i < 4 && i < options.size(); i++) {
-                finalOptions.add(options.get(i));
+            finalOptions.add(word);
+
+            List<Word> practicedPool = new ArrayList<>(fiveWords);
+            Collections.shuffle(practicedPool);
+            addDistractors(finalOptions, practicedPool, word);
+
+            if (finalOptions.size() < OPTION_COUNT) {
+                List<Word> levelPool = new ArrayList<>(levelPoolFor(word));
+                Collections.shuffle(levelPool);
+                addDistractors(finalOptions, levelPool, word);
             }
 
-            if (!finalOptions.contains(word)) {
-                finalOptions.set(0, word);
-            }
             Collections.shuffle(finalOptions);
 
             updateState(s -> {
@@ -263,6 +261,91 @@ public class PracticeViewModel extends AndroidViewModel {
                 s.currentWord = word;
             });
         }
+    }
+
+    private void addDistractors(List<Word> options, List<Word> pool, Word correctWord) {
+        for (Word candidate : pool) {
+            if (options.size() >= OPTION_COUNT) {
+                return;
+            }
+            if (candidate == null || sameWord(candidate, correctWord) || containsWord(options, candidate)) {
+                continue;
+            }
+            if (containsAnswer(options, candidate)) {
+                continue;
+            }
+            options.add(candidate);
+        }
+    }
+
+    private List<Word> levelPoolFor(Word word) {
+        if (prefs.getPracticeMode().equalsIgnoreCase("learned")) {
+            String level = prefs.getLevel();
+            if (level.equalsIgnoreCase("beginner")) {
+                return beginnerVocabulary;
+            }
+            if (level.equalsIgnoreCase("intermediate")) {
+                return intermediateVocabulary;
+            }
+            if (level.equalsIgnoreCase("advance")) {
+                return advanceVocabulary;
+            }
+        }
+
+        if (containsWord(beginnerVocabulary, word)) {
+            return beginnerVocabulary;
+        }
+        if (containsWord(intermediateVocabulary, word)) {
+            return intermediateVocabulary;
+        }
+        if (containsWord(advanceVocabulary, word)) {
+            return advanceVocabulary;
+        }
+
+        List<Word> fallback = new ArrayList<>();
+        fallback.addAll(beginnerVocabulary);
+        fallback.addAll(intermediateVocabulary);
+        fallback.addAll(advanceVocabulary);
+        return fallback;
+    }
+
+    private boolean containsWord(List<Word> words, Word target) {
+        for (Word word : words) {
+            if (sameWord(word, target)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean containsAnswer(List<Word> words, Word candidate) {
+        String candidateAnswer = displayedAnswer(candidate);
+        for (Word word : words) {
+            if (displayedAnswer(word).equalsIgnoreCase(candidateAnswer)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean sameWord(Word left, Word right) {
+        if (left == right) {
+            return true;
+        }
+        if (left == null || right == null) {
+            return false;
+        }
+        String leftType = left.vocabularyType == null ? "" : left.vocabularyType;
+        String rightType = right.vocabularyType == null ? "" : right.vocabularyType;
+        return left.position == right.position && leftType.equalsIgnoreCase(rightType);
+    }
+
+    private String displayedAnswer(Word word) {
+        if (word == null) {
+            return "";
+        }
+        String value = languageId == 0 ? word.getTranslation() : word.getExtra();
+        return value == null ? "" : value;
     }
 
     private void updateState(StateUpdater updater) {
@@ -287,5 +370,9 @@ public class PracticeViewModel extends AndroidViewModel {
 
     public int getTotalCycle() {
         return totalCycle;
+    }
+
+    public int getSessionProgressMax() {
+        return FIVE_WORD_SIZE + (FIVE_WORD_SIZE * repeatPerSession);
     }
 }

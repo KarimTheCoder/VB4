@@ -124,8 +124,8 @@ public class FavoriteFragment extends Fragment
         });
 
         binding.fabFavorite.setOnClickListener(view -> {
-            if (words.size() < 5) {
-                Toast.makeText(view.getContext(), "At least five words needed", Toast.LENGTH_LONG).show();
+            if (words.size() < 1) {
+                Toast.makeText(view.getContext(), "At least one word needed", Toast.LENGTH_LONG).show();
             } else {
                 prefs.setPracticeMode("favorite");
                 Intent intent = new Intent(getContext(), Practice.class);

@@ -16,6 +16,7 @@ import android.text.style.RelativeSizeSpan;
 import android.util.DisplayMetrics;
 import android.view.View;
 import android.view.Window;
+import android.widget.TextView;
 import android.view.animation.AccelerateDecelerateInterpolator;
 import android.view.animation.AnticipateOvershootInterpolator;
 import android.view.animation.DecelerateInterpolator;
@@ -71,6 +72,11 @@ public class Practice extends AppCompatActivity
         prefs = AppPreferences.get(this);
         viewModel = new ViewModelProvider(this).get(PracticeViewModel.class);
 
+        if (viewModel.getFiveWordSize() == 0) {
+            finish();
+            return;
+        }
+
         initialization();
 
         // Observe State
@@ -113,14 +119,10 @@ public class Practice extends AppCompatActivity
 
         if (!state.currentOptions.isEmpty()) {
             int langId = prefs.getInt(AppPreferences.KEY_LANGUAGE, 0);
-            binding.trainAnswerText1.setText(langId == 0 ? state.currentOptions.get(0).getTranslation()
-                    : state.currentOptions.get(0).getExtra());
-            binding.trainAnswerText2.setText(langId == 0 ? state.currentOptions.get(1).getTranslation()
-                    : state.currentOptions.get(1).getExtra());
-            binding.trainAnswerText3.setText(langId == 0 ? state.currentOptions.get(2).getTranslation()
-                    : state.currentOptions.get(2).getExtra());
-            binding.trainAnswerText4.setText(langId == 0 ? state.currentOptions.get(3).getTranslation()
-                    : state.currentOptions.get(3).getExtra());
+            bindAnswerText(binding.trainAnswerText1, state.currentOptions, 0, langId);
+            bindAnswerText(binding.trainAnswerText2, state.currentOptions, 1, langId);
+            bindAnswerText(binding.trainAnswerText3, state.currentOptions, 2, langId);
+            bindAnswerText(binding.trainAnswerText4, state.currentOptions, 3, langId);
         }
 
         // Handle Visibility (Show vs Quiz)
@@ -153,7 +155,7 @@ public class Practice extends AppCompatActivity
         } else {
             // Quiz Phase
             binding.trainRecyclerView.setVisibility(View.INVISIBLE);
-            showAnswerCards();
+            showAnswerCards(state.currentOptions.size());
             setNextButtonVisible(false);
         }
 
@@ -179,7 +181,8 @@ public class Practice extends AppCompatActivity
         }
 
         // Check for completion
-        if (viewModel.getTotalCycle() == (viewModel.getFiveWordSize() * viewModel.getRepeatPerSession())) {
+        if (viewModel.getFiveWordSize() > 0
+                && viewModel.getTotalCycle() == (viewModel.getFiveWordSize() * viewModel.getRepeatPerSession())) {
             new Handler().postDelayed(() -> {
                 hideViews();
                 binding.spinAdLoading.setVisibility(View.VISIBLE);
@@ -266,9 +269,20 @@ public class Practice extends AppCompatActivity
         binding.spinKit.setIndeterminateDrawable(threeBounce);
         binding.spinAdLoading.setVisibility(View.GONE);
 
-        int maxProgress = 5 + (5 * 5); // Approximate, should get from ViewModel if possible
+        int sessionSize = viewModel.getFiveWordSize();
+        int maxProgress = Math.max(viewModel.getSessionProgressMax(), 1);
         binding.progress1.setMax(maxProgress);
-        binding.progress1.setSecondaryProgress(5);
+        binding.progress1.setSecondaryProgress(sessionSize);
+    }
+
+    private void bindAnswerText(TextView answerView, List<Word> options, int index, int langId) {
+        if (index >= options.size()) {
+            answerView.setText("");
+            return;
+        }
+        Word option = options.get(index);
+        String text = langId == 0 ? option.getTranslation() : option.getExtra();
+        answerView.setText(text == null ? "" : text);
     }
 
     @Override
@@ -280,19 +294,17 @@ public class Practice extends AppCompatActivity
     }
 
     // ------- Animation -------------------------------
-    private void showAnswerCards() {
-        binding.answerCard1.setVisibility(View.VISIBLE);
-        binding.answerCard2.setVisibility(View.VISIBLE);
-        binding.answerCard3.setVisibility(View.VISIBLE);
-        binding.answerCard4.setVisibility(View.VISIBLE);
-        binding.answerCard1.setAlpha(1f);
-        binding.answerCard2.setAlpha(1f);
-        binding.answerCard3.setAlpha(1f);
-        binding.answerCard4.setAlpha(1f);
-        binding.answerCard1.setTranslationY(0f);
-        binding.answerCard2.setTranslationY(0f);
-        binding.answerCard3.setTranslationY(0f);
-        binding.answerCard4.setTranslationY(0f);
+    private void showAnswerCards(int optionCount) {
+        setAnswerCardVisible(binding.answerCard1, optionCount > 0);
+        setAnswerCardVisible(binding.answerCard2, optionCount > 1);
+        setAnswerCardVisible(binding.answerCard3, optionCount > 2);
+        setAnswerCardVisible(binding.answerCard4, optionCount > 3);
+    }
+
+    private void setAnswerCardVisible(View card, boolean visible) {
+        card.setVisibility(visible ? View.VISIBLE : View.INVISIBLE);
+        card.setAlpha(1f);
+        card.setTranslationY(0f);
     }
 
     private void answerCardAnimation() {
