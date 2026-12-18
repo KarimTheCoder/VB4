@@ -3,7 +3,6 @@ package com.fortitude.shamsulkarim.ieltsfordory.ui.train;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.database.Cursor;
-import android.media.MediaPlayer;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
@@ -24,6 +23,7 @@ import com.fortitude.shamsulkarim.ieltsfordory.data.prefs.AppPreferences;
 import com.fortitude.shamsulkarim.ieltsfordory.data.repository.VocabularyRepository;
 import com.fortitude.shamsulkarim.ieltsfordory.databinding.ActivityTrainFinishedBinding;
 import com.fortitude.shamsulkarim.ieltsfordory.ui.MainActivity;
+import com.fortitude.shamsulkarim.ieltsfordory.utility.QuizSoundPlayer;
 import com.fortitude.shamsulkarim.ieltsfordory.utility.StatusBarBlend;
 
 import java.util.ArrayList;
@@ -41,6 +41,7 @@ public class TrainFinishedActivity extends AppCompatActivity {
     private JustLearnedDatabaseAdvance justLearnedDatabaseAdvance;
     private AppPreferences prefs;
     private ActivityTrainFinishedBinding binding;
+    private final QuizSoundPlayer quizSoundPlayer = new QuizSoundPlayer();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -76,11 +77,7 @@ public class TrainFinishedActivity extends AppCompatActivity {
         binding.mostMistakenImage.setVisibility(View.INVISIBLE);
         binding.mostMistakenText.setVisibility(View.INVISIBLE);
 
-        MediaPlayer mPlayer2 = MediaPlayer.create(this, R.raw.train_finished);
-
-        if (soundState) {
-            mPlayer2.start();
-        }
+        quizSoundPlayer.play(this, R.raw.train_finished, soundState);
 
         binding.rateCard.setOnClickListener(v -> {
             if (BuildConfig.FLAVOR.equalsIgnoreCase("free")) {
@@ -311,5 +308,11 @@ public class TrainFinishedActivity extends AppCompatActivity {
                 repository.updateGRELearnState(mostMistakenWord.position + "", "true");
             }
         }
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        quizSoundPlayer.release();
     }
 }

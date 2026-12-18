@@ -6,7 +6,6 @@ import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
-import android.media.MediaPlayer;
 import android.os.Bundle;
 import android.os.Handler;
 import android.text.Spannable;
@@ -36,6 +35,7 @@ import com.fortitude.shamsulkarim.ieltsfordory.data.models.Word;
 import com.fortitude.shamsulkarim.ieltsfordory.data.prefs.AppPreferences;
 import com.fortitude.shamsulkarim.ieltsfordory.databinding.ActivityNewTrainBinding;
 import com.fortitude.shamsulkarim.ieltsfordory.ui.MainActivity;
+import com.fortitude.shamsulkarim.ieltsfordory.utility.QuizSoundPlayer;
 import com.fortitude.shamsulkarim.ieltsfordory.utility.StatusBarBlend;
 import com.fortitude.shamsulkarim.ieltsfordory.utility.tts.TtsController;
 import com.github.ybq.android.spinkit.sprite.Sprite;
@@ -56,6 +56,7 @@ public class Practice extends AppCompatActivity
     private TtsController ttsController;
     private boolean soundState = true;
     private boolean nextButtonShown = true;
+    private final QuizSoundPlayer quizSoundPlayer = new QuizSoundPlayer();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -163,9 +164,7 @@ public class Practice extends AppCompatActivity
         if (state.lastAnswerStatus == 1) {
             // Correct
             applyCorrectColor();
-            if (soundState) {
-                MediaPlayer.create(this, R.raw.correct).start();
-            }
+            quizSoundPlayer.play(this, R.raw.correct, soundState);
             Toast.makeText(this, "Correct!", Toast.LENGTH_SHORT).show();
             answerCardAnimation2();
             viewModel.resetAnswerStatus();
@@ -173,9 +172,7 @@ public class Practice extends AppCompatActivity
         } else if (state.lastAnswerStatus == 2) {
             // Wrong. The definition stays until Next is tapped.
             applyWrongColor();
-            if (soundState) {
-                MediaPlayer.create(this, R.raw.incorrect).start();
-            }
+            quizSoundPlayer.play(this, R.raw.incorrect, soundState);
             showWrongAnswerFeedback(state);
             viewModel.resetAnswerStatus();
         }
@@ -288,6 +285,7 @@ public class Practice extends AppCompatActivity
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        quizSoundPlayer.release();
         if (ttsController != null) {
             ttsController.shutdown();
         }

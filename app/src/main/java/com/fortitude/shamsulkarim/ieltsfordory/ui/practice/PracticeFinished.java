@@ -2,7 +2,6 @@ package com.fortitude.shamsulkarim.ieltsfordory.ui.practice;
 
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
-import android.media.MediaPlayer;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.Window;
@@ -13,6 +12,7 @@ import com.fortitude.shamsulkarim.ieltsfordory.BuildConfig;
 import com.fortitude.shamsulkarim.ieltsfordory.R;
 import com.fortitude.shamsulkarim.ieltsfordory.databinding.ActivityPracticeFinishedBinding;
 import com.fortitude.shamsulkarim.ieltsfordory.ui.MainActivity;
+import com.fortitude.shamsulkarim.ieltsfordory.utility.QuizSoundPlayer;
 import com.fortitude.shamsulkarim.ieltsfordory.utility.StatusBarBlend;
 import com.fortitude.shamsulkarim.ieltsfordory.ui.viewmodel.PracticeFinishedViewModel;
 import androidx.lifecycle.ViewModelProvider;
@@ -21,6 +21,7 @@ public class PracticeFinished extends AppCompatActivity {
 
     private ActivityPracticeFinishedBinding binding;
     private PracticeFinishedViewModel viewModel;
+    private final QuizSoundPlayer quizSoundPlayer = new QuizSoundPlayer();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -46,12 +47,7 @@ public class PracticeFinished extends AppCompatActivity {
         binding.practiceFinishedWordText
                 .setText(getString(R.string.words_were_reviewed, viewModel.getFavoriteWordCount()));
 
-        boolean soundState = viewModel.getSoundState();
-        MediaPlayer mPlayer2 = MediaPlayer.create(this, R.raw.train_finished);
-
-        if (soundState) {
-            mPlayer2.start();
-        }
+        quizSoundPlayer.play(this, R.raw.train_finished, viewModel.getSoundState());
 
         binding.tfTrainAgain.setOnClickListener(v -> {
             startActivity(new Intent(this, Practice.class));
@@ -86,6 +82,7 @@ public class PracticeFinished extends AppCompatActivity {
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        quizSoundPlayer.release();
         binding = null;
     }
 }

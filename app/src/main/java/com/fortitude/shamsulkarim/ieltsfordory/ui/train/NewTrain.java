@@ -41,6 +41,7 @@ import com.fortitude.shamsulkarim.ieltsfordory.data.repository.FirebaseAudioRepo
 import com.fortitude.shamsulkarim.ieltsfordory.databinding.ActivityNewTrainBinding;
 import com.fortitude.shamsulkarim.ieltsfordory.ui.MainActivity;
 import com.fortitude.shamsulkarim.ieltsfordory.ui.viewmodel.NewTrainViewModel;
+import com.fortitude.shamsulkarim.ieltsfordory.utility.QuizSoundPlayer;
 import com.fortitude.shamsulkarim.ieltsfordory.utility.StatusBarBlend;
 import com.fortitude.shamsulkarim.ieltsfordory.utility.tts.TtsController;
 import com.github.ybq.android.spinkit.sprite.Sprite;
@@ -66,6 +67,7 @@ public class NewTrain extends AppCompatActivity
     private TtsController ttsController;
     private NewTrainRecyclerView adapter;
     private AudioRepository audioRepository;
+    private final QuizSoundPlayer quizSoundPlayer = new QuizSoundPlayer();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -126,6 +128,7 @@ public class NewTrain extends AppCompatActivity
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        quizSoundPlayer.release();
         if (ttsController != null) {
             ttsController.shutdown();
         }
@@ -470,9 +473,6 @@ public class NewTrain extends AppCompatActivity
     }
 
     private void handleUserSelection(int index, View cardView) {
-        MediaPlayer correctAudio = MediaPlayer.create(this, R.raw.correct);
-        MediaPlayer incorrectAudio = MediaPlayer.create(this, R.raw.incorrect);
-
         String answer;
         if (viewModel.languageId == 0) {
             answer = viewModel.fiveWords.get(viewModel.quizCycle).getTranslation();
@@ -504,9 +504,7 @@ public class NewTrain extends AppCompatActivity
                 viewModel.quizCycle++;
                 viewModel.totalCycle++;
 
-                if (viewModel.soundState) {
-                    correctAudio.start();
-                }
+                quizSoundPlayer.play(this, R.raw.correct, viewModel.soundState);
                 viewModel.totalCorrects++;
 
                 answerCardAnimation2();
@@ -518,9 +516,7 @@ public class NewTrain extends AppCompatActivity
             } else {
                 applyWrongColor();
 
-                if (viewModel.soundState) {
-                    incorrectAudio.start();
-                }
+                quizSoundPlayer.play(this, R.raw.incorrect, viewModel.soundState);
 
                 viewModel.mistakeCollector[viewModel.quizCycle] = viewModel.mistakeCollector[viewModel.quizCycle] + 1;
 
