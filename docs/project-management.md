@@ -10,15 +10,14 @@ Crash investigation board for Vocabulary Builder 4.7. Each finding from the Pixe
 
 | Status | Count |
 |---|---|
-| Open | 8 |
+| Open | 7 |
 | In progress | 0 |
-| Done | 27 |
+| Done | 28 |
 | Blocked | 1 |
 
 ### Open
 
 - [VB4-010](#vb4-010) Sign-in sync can crash on dirty Firebase data
-- [VB4-012](#vb4-012) `MediaPlayer.prepare()` on the main thread
 - [VB4-013](#vb4-013) Full vocabulary load on the main thread
 - [VB4-014](#vb4-014) Train finished `parseInt` and null favorite fields
 - [VB4-015](#vb4-015) Audio temp file can stay null
@@ -42,6 +41,7 @@ Crash investigation board for Vocabulary Builder 4.7. Each finding from the Pixe
 - [VB4-008](#vb4-008) Unfavorite uses adapter position after `remove`
 - [VB4-009](#vb4-009) Word adapters click with `NO_POSITION`
 - [VB4-011](#vb4-011) Fragment `binding = null` while scroll/search/picker still runs
+- [VB4-012](#vb4-012) `MediaPlayer.prepare()` on the main thread
 - [VB4-020](#vb4-020) Home launch with pronunciation arrays
 - [VB4-021](#vb4-021) Words, Learned, Favorite, Profile, Settings screens
 - [VB4-022](#vb4-022) Spanish train with 3 words per session
@@ -83,31 +83,6 @@ Settings → Google sign-in on an account whose Firebase node has a missing, non
 
 **Files**  
 - `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/utility/signin/SignInAndSync.java`
-
----
-
-### VB4-012
-
-**`MediaPlayer.prepare()` on the main thread**
-
-| Field | Value |
-|---|---|
-| Status | Open |
-| Priority | P2 |
-| Type | ANR risk |
-| Device result | Not reproduced as a process kill |
-
-**What happens**  
-Firebase download callbacks run on the main thread and call synchronous `prepare()`. A slow or corrupt mp3 can freeze the UI long enough for the watchdog to kill the process.
-
-**Reproduce**  
-Train a word and tap the speaker on a slow network, or with a large/corrupt audio file.
-
-**Files**  
-- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/train/NewTrain.java`  
-- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/adapters/NewTrainRecyclerView.java`  
-- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/adapters/WordRecyclerViewAdapter.java`  
-- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/adapters/FavoriteRecyclerViewAdapter.java`
 
 ---
 
@@ -276,6 +251,35 @@ A clean last-answer pass now reaches Train finished, but Back after the last cor
 ---
 
 ## Done tickets
+
+### VB4-012
+
+**`MediaPlayer.prepare()` on the main thread**
+
+| Field | Value |
+|---|---|
+| Status | Done |
+| Priority | P2 |
+| Type | ANR risk |
+| Device result | Fixed and retested on Pixel 4 |
+
+**What happens**  
+Firebase download callbacks run on the main thread and call synchronous `prepare()`. A slow or corrupt mp3 can freeze the UI long enough for the watchdog to kill the process.
+
+**Fix**  
+`PronunciationPlayer` prepares each downloaded clip with `prepareAsync()`, releases the previous player, and restores the speaker on completion or error. Train, Words, Learned, and Favorite now play through that helper.
+
+**Retest**  
+On Pixel 4 with the fixed build: the train card speaker, the quiz card speaker after a wrong answer, and the Words, Learned, and Favorite speakers all played pronunciation and re-enabled. The train header speaker stayed invisible, which is the current train UI. Logcat had no ANR or `MediaPlayer` crash, and `dumpsys activity lastanr` stayed empty. Favorite was restored to empty.
+
+**Files**  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/utility/PronunciationPlayer.java`  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/train/NewTrain.java`  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/adapters/NewTrainRecyclerView.java`  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/adapters/WordRecyclerViewAdapter.java`  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/adapters/FavoriteRecyclerViewAdapter.java`
+
+---
 
 ### VB4-011
 

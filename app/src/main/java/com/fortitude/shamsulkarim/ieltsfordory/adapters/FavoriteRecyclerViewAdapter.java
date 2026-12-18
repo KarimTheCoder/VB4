@@ -2,7 +2,6 @@ package com.fortitude.shamsulkarim.ieltsfordory.adapters;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Color;
-import android.media.MediaPlayer;
 import androidx.annotation.NonNull;
 import androidx.cardview.widget.CardView;
 import androidx.recyclerview.widget.RecyclerView;
@@ -19,6 +18,7 @@ import android.widget.Toast;
 import com.fortitude.shamsulkarim.ieltsfordory.R;
 import com.fortitude.shamsulkarim.ieltsfordory.data.models.Word;
 import com.fortitude.shamsulkarim.ieltsfordory.data.repository.VocabularyRepository;
+import com.fortitude.shamsulkarim.ieltsfordory.utility.PronunciationPlayer;
 import com.fortitude.shamsulkarim.ieltsfordory.utility.connectivity.ConnectivityHelper;
 import com.github.ybq.android.spinkit.sprite.Sprite;
 import com.github.ybq.android.spinkit.style.Wave;
@@ -55,6 +55,7 @@ public class FavoriteRecyclerViewAdapter extends RecyclerView.Adapter<FavoriteRe
     private int favoriteCount;
     private final FirebaseStorage storage;
     private final AdapterCallback adapterCallback;
+    private final PronunciationPlayer pronunciationPlayer = new PronunciationPlayer();
 
     public FavoriteRecyclerViewAdapter(Context context, List<Word> words, AdapterCallback adapterCallback) {
 
@@ -138,7 +139,7 @@ public class FavoriteRecyclerViewAdapter extends RecyclerView.Adapter<FavoriteRe
 
 
     public void onDestroy(){
-
+        pronunciationPlayer.release();
     }
 
     @Override
@@ -225,25 +226,10 @@ public class FavoriteRecyclerViewAdapter extends RecyclerView.Adapter<FavoriteRe
                 public void onSuccess(FileDownloadTask.TaskSnapshot taskSnapshot) {
                     //Toast.makeText(context , localFile.getAbsolutePath(),Toast.LENGTH_SHORT).show();
                     audioPath = localFile.getAbsolutePath();
-
-                    MediaPlayer mp = new MediaPlayer();
-                   // Toast.makeText(context,audioPath,Toast.LENGTH_LONG).show();
-                    try{
-
-                        mp.setDataSource(audioPath);
-                        mp.prepare();
-                        mp.start();
-                        speaker.setEnabled(false);
-                        mp.setOnCompletionListener(new MediaPlayer.OnCompletionListener() {
-                            @Override
-                            public void onCompletion(MediaPlayer mp) {
-                                speaker.setEnabled(true);
-                               // Toast.makeText(context,"play finished", Toast.LENGTH_LONG).show();
-                            }
-                        });
-                    }catch (IOException e){
-                        e.printStackTrace();
-                    }
+                    pronunciationPlayer.play(
+                            audioPath,
+                            () -> speaker.setEnabled(false),
+                            () -> speaker.setEnabled(true));
 
 
 

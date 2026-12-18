@@ -4,7 +4,6 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
-import android.media.MediaPlayer;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 import android.text.Spannable;
@@ -27,6 +26,7 @@ import com.fortitude.shamsulkarim.ieltsfordory.data.databases.GREWordDatabase;
 import com.fortitude.shamsulkarim.ieltsfordory.data.databases.IELTSWordDatabase;
 import com.fortitude.shamsulkarim.ieltsfordory.data.databases.SATWordDatabase;
 import com.fortitude.shamsulkarim.ieltsfordory.data.databases.TOEFLWordDatabase;
+import com.fortitude.shamsulkarim.ieltsfordory.utility.PronunciationPlayer;
 import com.fortitude.shamsulkarim.ieltsfordory.utility.connectivity.ConnectivityHelper;
 import com.github.ybq.android.spinkit.sprite.Sprite;
 import com.github.ybq.android.spinkit.style.Wave;
@@ -68,6 +68,7 @@ public class NewTrainRecyclerView extends RecyclerView.Adapter<RecyclerView.View
     private final GREWordDatabase greWordDatabase;
     private TrainAdapterCallback trainAdapterCallback;
     private final StorageReference storageRef;
+    private final PronunciationPlayer pronunciationPlayer = new PronunciationPlayer();
 
 
     public NewTrainRecyclerView(Context context, Word word, TrainAdapterCallback trainAdapterCallback){
@@ -106,6 +107,7 @@ public class NewTrainRecyclerView extends RecyclerView.Adapter<RecyclerView.View
     @Override
     public void onDetachedFromRecyclerView(@NonNull RecyclerView recyclerView) {
         super.onDetachedFromRecyclerView(recyclerView);
+        pronunciationPlayer.release();
         ieltsWordDatabase.close();
         toeflWordDatabasee.close();
         satWordDatabase.close();
@@ -348,36 +350,15 @@ public class NewTrainRecyclerView extends RecyclerView.Adapter<RecyclerView.View
 
             if(v == speak){
 
-                MediaPlayer mp = new MediaPlayer();
-                //Toast.makeText(ctx,audioPath,Toast.LENGTH_LONG).show();
-
-
                 if (ConnectivityHelper.isConnectedToNetwork(ctx) && isVoicePronunciation) {
-                    //Show the connected screen
-                    try{
-
-                        if(audioPath != null){
-                            mp.setDataSource(audioPath);
-                            mp.prepare();
-                            mp.start();
-                        }else {
-                            Log.i("Audio","Audio Path: "+ null);
-                        }
-
-
-                        speak.setEnabled(false);
-
-                        mp.setOnCompletionListener(new MediaPlayer.OnCompletionListener() {
-                            @Override
-                            public void onCompletion(MediaPlayer mp) {
-                                speak.setEnabled(true);
-                               // Toast.makeText(ctx,"play finished", Toast.LENGTH_LONG).show();
-                                Log.i("Audio","Audio Path: "+audioPath);
-                            }
-                        });
-                    }catch (NullPointerException | IOException e){
-                        e.printStackTrace();
+                    if (audioPath == null) {
+                        Log.i("Audio","Audio Path: "+ null);
+                        return;
                     }
+                    pronunciationPlayer.play(
+                            audioPath,
+                            () -> speak.setEnabled(false),
+                            () -> speak.setEnabled(true));
 
                 } else {
                     //Show disconnected screen

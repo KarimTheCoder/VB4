@@ -5,7 +5,6 @@ import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.content.res.ColorStateList;
 import android.content.res.Resources;
-import android.media.MediaPlayer;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.os.Handler;
@@ -42,6 +41,7 @@ import com.fortitude.shamsulkarim.ieltsfordory.data.repository.FirebaseAudioRepo
 import com.fortitude.shamsulkarim.ieltsfordory.databinding.ActivityNewTrainBinding;
 import com.fortitude.shamsulkarim.ieltsfordory.ui.MainActivity;
 import com.fortitude.shamsulkarim.ieltsfordory.ui.viewmodel.NewTrainViewModel;
+import com.fortitude.shamsulkarim.ieltsfordory.utility.PronunciationPlayer;
 import com.fortitude.shamsulkarim.ieltsfordory.utility.QuizSoundPlayer;
 import com.fortitude.shamsulkarim.ieltsfordory.utility.StatusBarBlend;
 import com.fortitude.shamsulkarim.ieltsfordory.utility.tts.TtsController;
@@ -51,7 +51,6 @@ import com.github.ybq.android.spinkit.style.Wave;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.io.File;
-import java.io.IOException;
 import java.util.ArrayList;
 
 public class NewTrain extends AppCompatActivity
@@ -69,6 +68,7 @@ public class NewTrain extends AppCompatActivity
     private NewTrainRecyclerView adapter;
     private AudioRepository audioRepository;
     private final QuizSoundPlayer quizSoundPlayer = new QuizSoundPlayer();
+    private final PronunciationPlayer pronunciationPlayer = new PronunciationPlayer();
     private final Handler handler = new Handler(Looper.getMainLooper());
 
     @Override
@@ -132,6 +132,7 @@ public class NewTrain extends AppCompatActivity
         super.onDestroy();
         handler.removeCallbacksAndMessages(null);
         quizSoundPlayer.release();
+        pronunciationPlayer.release();
         if (ttsController != null) {
             ttsController.shutdown();
         }
@@ -708,21 +709,23 @@ public class NewTrain extends AppCompatActivity
         audioRepository.downloadAudio(wordName, new AudioRepository.Callback() {
             @Override
             public void onAudioReady(File audioFile) {
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
                 binding.spinKit.setVisibility(View.INVISIBLE);
                 audioPath = audioFile.getAbsolutePath();
-
-                MediaPlayer mp = new MediaPlayer();
-                try {
-                    mp.setDataSource(audioPath);
-                    mp.prepare();
-                    mp.start();
-                    // Keep disabled while playing
-                    binding.trainSpeakerIcon.setEnabled(false);
-                    mp.setOnCompletionListener(mp1 -> binding.trainSpeakerIcon.setEnabled(true));
-                } catch (IOException e) {
-                    e.printStackTrace();
-                    binding.trainSpeakerIcon.setEnabled(true);
-                }
+                pronunciationPlayer.play(
+                        audioPath,
+                        () -> {
+                            if (!isFinishing() && !isDestroyed()) {
+                                binding.trainSpeakerIcon.setEnabled(false);
+                            }
+                        },
+                        () -> {
+                            if (!isFinishing() && !isDestroyed()) {
+                                binding.trainSpeakerIcon.setEnabled(true);
+                            }
+                        });
             }
 
             @Override
