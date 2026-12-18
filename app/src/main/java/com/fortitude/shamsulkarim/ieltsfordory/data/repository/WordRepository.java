@@ -232,6 +232,18 @@ public class WordRepository {
         return words;
     }
 
+    public List<Word> getAllLevelWords(String level) {
+        List<Word> words = new ArrayList<>();
+        if (level.equalsIgnoreCase("beginner")) {
+            words.addAll(vocabularyRepository.getBeginnerVocabulary());
+        } else if (level.equalsIgnoreCase("intermediate")) {
+            words.addAll(vocabularyRepository.getIntermediateVocabulary());
+        } else if (level.equalsIgnoreCase("advance")) {
+            words.addAll(vocabularyRepository.getAdvanceVocabulary());
+        }
+        return words;
+    }
+
     public void updateLearnedStatus(List<Word> words) {
         for (Word word : words) {
             if (word.vocabularyType.equalsIgnoreCase("IELTS")) {

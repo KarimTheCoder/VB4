@@ -10,14 +10,13 @@ Crash investigation board for Vocabulary Builder 4.7. Each finding from the Pixe
 
 | Status | Count |
 |---|---|
-| Open | 16 |
+| Open | 15 |
 | In progress | 0 |
-| Done | 19 |
+| Done | 20 |
 | Blocked | 1 |
 
 ### Open
 
-- [VB4-002](#vb4-002) Train quiz crashes when 1–3 unlearned words remain
 - [VB4-004](#vb4-004) `MediaPlayer.create()` can return null, then `.start()`
 - [VB4-005](#vb4-005) Delayed handlers can run after Train/Practice is destroyed
 - [VB4-006](#vb4-006) Short SQLite load can index past learned/favorite state
@@ -41,6 +40,7 @@ Crash investigation board for Vocabulary Builder 4.7. Each finding from the Pixe
 ### Done
 
 - [VB4-001](#vb4-001) Practice crashes when a learned level has 1–3 words
+- [VB4-002](#vb4-002) Train quiz crashes when 1–3 unlearned words remain
 - [VB4-003](#vb4-003) Learned practice buttons ignore the target level’s word count
 - [VB4-020](#vb4-020) Home launch with pronunciation arrays
 - [VB4-021](#vb4-021) Words, Learned, Favorite, Profile, Settings screens
@@ -63,37 +63,6 @@ Crash investigation board for Vocabulary Builder 4.7. Each finding from the Pixe
 ---
 
 ## Open tickets
-
-### VB4-002
-
-**Train quiz crashes when 1–3 unlearned words remain**
-
-| Field | Value |
-|---|---|
-| Status | Open |
-| Priority | P0 |
-| Type | Crash |
-| Device result | Reproduced on Pixel 4 |
-
-**What happens**  
-`NewTrainViewModel.gettingAnswer()` always pulls 4 distractors from the remaining unlearned list. With 3 unlearned words left, DONE on the vocab dialog throws `IndexOutOfBoundsException: Index 3 out of bounds for length 3`.
-
-A 3-word session is fine when at least 4 unlearned words still exist. The crash is the leftover count.
-
-**Reproduce**  
-1. Leave 3 unlearned words in a level.  
-2. Home → that level → LEARN.  
-3. Tap Next through the cards.  
-4. Tap DONE on “Which vocabularies do you want to test?”
-
-**Evidence**  
-Crash at `NewTrainViewModel.java:131`, called from `NewTrain.cycleQuiz()`.
-
-**Files**  
-- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/viewmodel/NewTrainViewModel.java`  
-- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/train/NewTrain.java`
-
----
 
 ### VB4-004
 
@@ -475,6 +444,35 @@ Needs a clean last-answer pass with correct answers only.
 ---
 
 ## Done tickets
+
+### VB4-002
+
+**Train quiz crashes when 1–3 unlearned words remain**
+
+| Field | Value |
+|---|---|
+| Status | Done |
+| Priority | P0 |
+| Type | Crash |
+| Device result | Fixed and retested on Pixel 4 |
+
+**What happens**  
+`NewTrainViewModel.gettingAnswer()` always pulls 4 distractors from the remaining unlearned list. With 3 unlearned words left, DONE on the vocab dialog throws `IndexOutOfBoundsException: Index 3 out of bounds for length 3`.
+
+A 3-word session is fine when at least 4 unlearned words still exist. The crash is the leftover count.
+
+**Fix**  
+Train now always builds four unique choices. It prefers remaining unlearned words, then fills missing distractors from the rest of the level, including already learned words.
+
+**Retest**  
+On Pixel 4: a 3-word Beginner session with many unlearned words still opened a 4-choice quiz. With 3 leftover Beginner words, DONE opened a 4-choice quiz and the session finished with those 3 words learned. With 1 leftover word, the quiz still showed 4 choices and finished with that word learned.
+
+**Files**  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/viewmodel/NewTrainViewModel.java`  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/train/NewTrain.java`  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/data/repository/WordRepository.java`
+
+---
 
 ### VB4-001
 

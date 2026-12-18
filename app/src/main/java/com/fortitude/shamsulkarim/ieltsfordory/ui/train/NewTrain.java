@@ -18,6 +18,7 @@ import android.util.Log;
 import android.util.TypedValue;
 import android.view.View;
 import android.view.Window;
+import android.widget.TextView;
 import android.view.animation.AccelerateDecelerateInterpolator;
 import android.view.animation.AnticipateOvershootInterpolator;
 import android.view.animation.DecelerateInterpolator;
@@ -386,23 +387,31 @@ public class NewTrain extends AppCompatActivity
 
             }
 
-            if (viewModel.languageId == 0) {
-
-                binding.trainAnswerText1.setText(answers.get(0).getTranslation());
-                binding.trainAnswerText2.setText(answers.get(1).getTranslation());
-                binding.trainAnswerText3.setText(answers.get(2).getTranslation());
-                binding.trainAnswerText4.setText(answers.get(3).getTranslation());
-
-            } else {
-                binding.trainAnswerText1.setText(answers.get(0).getExtra());
-                binding.trainAnswerText2.setText(answers.get(1).getExtra());
-                binding.trainAnswerText3.setText(answers.get(2).getExtra());
-                binding.trainAnswerText4.setText(answers.get(3).getExtra());
-
-            }
+            bindAnswerText(binding.trainAnswerText1, answers, 0);
+            bindAnswerText(binding.trainAnswerText2, answers, 1);
+            bindAnswerText(binding.trainAnswerText3, answers, 2);
+            bindAnswerText(binding.trainAnswerText4, answers, 3);
+            setAnswerCardVisible(binding.answerCard1, answers.size() > 0);
+            setAnswerCardVisible(binding.answerCard2, answers.size() > 1);
+            setAnswerCardVisible(binding.answerCard3, answers.size() > 2);
+            setAnswerCardVisible(binding.answerCard4, answers.size() > 3);
 
         }
 
+    }
+
+    private void bindAnswerText(TextView answerView, ArrayList<Word> answers, int index) {
+        if (index >= answers.size()) {
+            answerView.setText("");
+            return;
+        }
+        Word option = answers.get(index);
+        String text = viewModel.languageId == 0 ? option.getTranslation() : option.getExtra();
+        answerView.setText(text == null ? "" : text);
+    }
+
+    private void setAnswerCardVisible(View card, boolean visible) {
+        card.setVisibility(visible ? View.VISIBLE : View.INVISIBLE);
     }
 
     private void checkingAnswer(final View v) {

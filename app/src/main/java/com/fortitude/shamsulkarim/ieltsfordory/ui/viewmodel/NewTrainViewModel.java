@@ -21,6 +21,8 @@ import android.os.CountDownTimer;
 
 public class NewTrainViewModel extends AndroidViewModel {
 
+    private static final int OPTION_COUNT = 4;
+
     private final WordRepository repository;
     private final SharedPreferences sp;
 
@@ -29,6 +31,7 @@ public class NewTrainViewModel extends AndroidViewModel {
     public ArrayList<Word> fiveWords = new ArrayList<>();
     public ArrayList<Word> fiveWordsCopy = new ArrayList<>();
     public ArrayList<Word> questionWords = new ArrayList<>();
+    private final ArrayList<Word> levelWords = new ArrayList<>();
 
     public int mistakes;
     public int lastMistake = 13;
@@ -105,6 +108,9 @@ public class NewTrainViewModel extends AndroidViewModel {
 
         mistakeCollector = new int[fiveWords.size()];
         Arrays.fill(mistakeCollector, 0);
+
+        levelWords.clear();
+        levelWords.addAll(repository.getAllLevelWords(level));
     }
 
     public void getQuestionWords() {
@@ -121,23 +127,87 @@ public class NewTrainViewModel extends AndroidViewModel {
             getQuestionWords();
         }
 
+        if (levelWords.isEmpty()) {
+            levelWords.addAll(repository.getAllLevelWords(level));
+        }
+
         ArrayList<Word> answers = new ArrayList<>();
+
+        if (FIVE_WORD_SIZE == 0 || fiveWords.isEmpty()) {
+            return answers;
+        }
 
         if (this.quizCycle <= (FIVE_WORD_SIZE * repeatPerSession) - 1) {
             Word word = fiveWords.get(this.quizCycle);
+            answers.add(word);
 
-            Collections.shuffle(questionWords);
-            for (int i = 0; i < 4; i++) {
-                answers.add(questionWords.get(i));
-            }
+            List<Word> unlearnedPool = new ArrayList<>(questionWords);
+            Collections.shuffle(unlearnedPool);
+            addDistractors(answers, unlearnedPool, word);
 
-            if (!answers.contains(word)) {
-                answers.set(0, word);
+            if (answers.size() < OPTION_COUNT) {
+                List<Word> levelPool = new ArrayList<>(levelWords);
+                Collections.shuffle(levelPool);
+                addDistractors(answers, levelPool, word);
             }
 
             Collections.shuffle(answers);
         }
         return answers;
+    }
+
+    private void addDistractors(List<Word> options, List<Word> pool, Word correctWord) {
+        for (Word candidate : pool) {
+            if (options.size() >= OPTION_COUNT) {
+                return;
+            }
+            if (candidate == null || sameWord(candidate, correctWord) || containsWord(options, candidate)) {
+                continue;
+            }
+            if (containsAnswer(options, candidate)) {
+                continue;
+            }
+            options.add(candidate);
+        }
+    }
+
+    private boolean containsWord(List<Word> words, Word target) {
+        for (Word word : words) {
+            if (sameWord(word, target)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean containsAnswer(List<Word> words, Word candidate) {
+        String candidateAnswer = displayedAnswer(candidate);
+        for (Word word : words) {
+            if (displayedAnswer(word).equalsIgnoreCase(candidateAnswer)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean sameWord(Word left, Word right) {
+        if (left == right) {
+            return true;
+        }
+        if (left == null || right == null) {
+            return false;
+        }
+        String leftType = left.vocabularyType == null ? "" : left.vocabularyType;
+        String rightType = right.vocabularyType == null ? "" : right.vocabularyType;
+        return left.position == right.position && leftType.equalsIgnoreCase(rightType);
+    }
+
+    private String displayedAnswer(Word word) {
+        if (word == null) {
+            return "";
+        }
+        String value = languageId == 0 ? word.getTranslation() : word.getExtra();
+        return value == null ? "" : value;
     }
 
     public int getMostMistakenWord(int[] list) {
