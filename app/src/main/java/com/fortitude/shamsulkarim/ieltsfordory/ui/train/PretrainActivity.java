@@ -18,8 +18,6 @@ import com.fortitude.shamsulkarim.ieltsfordory.data.repository.VocabularyReposit
 import com.fortitude.shamsulkarim.ieltsfordory.databinding.ActivityStartTrainingBinding;
 import com.fortitude.shamsulkarim.ieltsfordory.ui.viewmodel.SettingActivity;
 
-import java.util.Objects;
-
 public class PretrainActivity extends AppCompatActivity {
 
     private VocabularyRepository repository;
@@ -71,15 +69,8 @@ public class PretrainActivity extends AppCompatActivity {
         binding.purchaseButton.setOnClickListener(
                 v -> Toast.makeText(this, "Currently upgrade is unavailable.", Toast.LENGTH_SHORT).show());
 
-        binding.spanishSwitch.setOnCheckedChangeListener((view, isChecked) -> {
-            if (view == binding.spanishSwitch) {
-                if (Objects.requireNonNull(prefs.getSecondLanguage()).equalsIgnoreCase("spanish")) {
-                    prefs.setSecondLanguage("english");
-                } else {
-                    prefs.setSecondLanguage("spanish");
-                }
-            }
-        });
+        binding.spanishSwitch.setOnCheckedChangeListener((view, isChecked) ->
+                prefs.setSecondLanguage(isChecked ? "spanish" : "english"));
 
         binding.noWordHome.setOnClickListener(v -> {
             Intent intent = new Intent(this, NewTrain.class);

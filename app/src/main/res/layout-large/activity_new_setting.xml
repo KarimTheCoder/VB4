@@ -654,6 +654,7 @@
                         android:layout_marginEnd="@dimen/keyline_4"
                         android:layout_marginBottom="@dimen/keyline_4"
                         android:checked="true"
+                        app:kswTintColor="@color/colorPrimary"
                         app:layout_constraintBottom_toBottomOf="parent"
                         app:layout_constraintRight_toRightOf="parent"
                         app:layout_constraintTop_toTopOf="parent" />
@@ -729,6 +730,7 @@
                         android:layout_marginEnd="@dimen/keyline_4"
                         android:layout_marginBottom="@dimen/keyline_4"
                         android:checked="true"
+                        app:kswTintColor="@color/colorPrimary"
                         app:layout_constraintBottom_toBottomOf="parent"
                         app:layout_constraintRight_toRightOf="parent"
                         app:layout_constraintTop_toTopOf="parent" />
@@ -861,8 +863,8 @@
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginBottom="8dp"
-        android:layout_marginLeft="8dp"
-        android:layout_marginRight="8dp"
+        android:layout_marginLeft="@dimen/keyline_4"
+        android:layout_marginRight="@dimen/keyline_4"
         android:elevation="2dp"
         android:paddingLeft="20dp"
         android:paddingTop="10dp"
