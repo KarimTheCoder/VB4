@@ -10,15 +10,13 @@ Crash investigation board for Vocabulary Builder 4.7. Each finding from the Pixe
 
 | Status | Count |
 |---|---|
-| Open | 11 |
+| Open | 9 |
 | In progress | 0 |
-| Done | 24 |
+| Done | 26 |
 | Blocked | 1 |
 
 ### Open
 
-- [VB4-008](#vb4-008) Unfavorite uses adapter position after `remove`
-- [VB4-009](#vb4-009) Word adapters click with `NO_POSITION`
 - [VB4-010](#vb4-010) Sign-in sync can crash on dirty Firebase data
 - [VB4-011](#vb4-011) Fragment `binding = null` while scroll/search/picker still runs
 - [VB4-012](#vb4-012) `MediaPlayer.prepare()` on the main thread
@@ -42,6 +40,8 @@ Crash investigation board for Vocabulary Builder 4.7. Each finding from the Pixe
 - [VB4-005](#vb4-005) Delayed handlers can run after Train/Practice is destroyed
 - [VB4-006](#vb4-006) Short SQLite load can index past learned/favorite state
 - [VB4-007](#vb4-007) Spanish path can NPE on null `wordSL`
+- [VB4-008](#vb4-008) Unfavorite uses adapter position after `remove`
+- [VB4-009](#vb4-009) Word adapters click with `NO_POSITION`
 - [VB4-020](#vb4-020) Home launch with pronunciation arrays
 - [VB4-021](#vb4-021) Words, Learned, Favorite, Profile, Settings screens
 - [VB4-022](#vb4-022) Spanish train with 3 words per session
@@ -63,52 +63,6 @@ Crash investigation board for Vocabulary Builder 4.7. Each finding from the Pixe
 ---
 
 ## Open tickets
-
-### VB4-008
-
-**Unfavorite uses adapter position after `remove`**
-
-| Field | Value |
-|---|---|
-| Status | Open |
-| Priority | P2 |
-| Type | Crash risk |
-| Device result | Unfavoriting down through the last item held on Pixel 4 |
-
-**What happens**  
-After `words.remove(getBindingAdapterPosition())`, the holder position can be `NO_POSITION` (`-1`) or past the new end. The code then removes and notifies with that position again.
-
-**Reproduce**  
-Favorite several words, open Favorite, unfavorite the last card, or unfavorite while the list is settling.
-
-**Files**  
-- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/adapters/FavoriteRecyclerViewAdapter.java`
-
----
-
-### VB4-009
-
-**Word adapters click with `NO_POSITION`**
-
-| Field | Value |
-|---|---|
-| Status | Open |
-| Priority | P2 |
-| Type | Crash risk |
-| Device result | Search then favorite held; fling-and-tap during recycle not fully stressed |
-
-**What happens**  
-Clicks during recycle, filter, or remove use `getBindingAdapterPosition()` with no `NO_POSITION` check.
-
-**Reproduce**  
-On Words or Learned, fling the list and tap speaker/favorite as a row is recycled. On Train finished, tap Unlearn/Favorite on a row that is updating.
-
-**Files**  
-- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/adapters/FavoriteRecyclerViewAdapter.java`  
-- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/adapters/WordRecyclerViewAdapter.java`  
-- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/adapters/TrainFinishedWordRecyclerView.java`
-
----
 
 ### VB4-010
 
@@ -347,6 +301,58 @@ A clean last-answer pass now reaches Train finished, but Back after the last cor
 ---
 
 ## Done tickets
+
+### VB4-009
+
+**Word adapters click with `NO_POSITION`**
+
+| Field | Value |
+|---|---|
+| Status | Done |
+| Priority | P2 |
+| Type | Crash risk |
+| Device result | Fixed and retested on Pixel 4 |
+
+**What happens**  
+Clicks during recycle, filter, or remove use `getBindingAdapterPosition()` with no `NO_POSITION` check.
+
+**Fix**  
+Words, Learned, and Train finished clicks now save the adapter position once, ignore `NO_POSITION` and out-of-range indexes, and use that saved word for the rest of the click. Favorite already had this guard from VB4-008.
+
+**Retest**  
+On Pixel 4 with the fixed build: Words and Learned fling-and-tap on speaker/favorite held, including search then favorite. A Beginner train session reached Train finished; Unlearn and Favorite on Abroad, Cuisine, and Ingredient held. Logcat had no `IndexOutOfBoundsException`. Learned IDs were restored to 1–6 and 258–260, and favorites to 0.
+
+**Files**  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/adapters/FavoriteRecyclerViewAdapter.java`  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/adapters/WordRecyclerViewAdapter.java`  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/adapters/TrainFinishedWordRecyclerView.java`
+
+---
+
+### VB4-008
+
+**Unfavorite uses adapter position after `remove`**
+
+| Field | Value |
+|---|---|
+| Status | Done |
+| Priority | P2 |
+| Type | Crash risk |
+| Device result | Fixed and retested on Pixel 4 |
+
+**What happens**  
+After `words.remove(getBindingAdapterPosition())`, the holder position can be `NO_POSITION` (`-1`) or past the new end. The code then removes and notifies with that position again.
+
+**Fix**  
+Favorite clicks now save the adapter position once, ignore `NO_POSITION`, and use that saved index for the favorite update, list remove, and notify.
+
+**Retest**  
+On Pixel 4 with the fixed build: Words favorited Defense, Impact, Pollution, Harsh, and Consume. Favorite then unfavorited the last visible card each time until the list was empty. Logcat had no crash. Favorites were restored to 0, and learned IDs stayed 1–6 and 258–260.
+
+**Files**  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/adapters/FavoriteRecyclerViewAdapter.java`
+
+---
 
 ### VB4-007
 

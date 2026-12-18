@@ -262,12 +262,17 @@ public class FavoriteRecyclerViewAdapter extends RecyclerView.Adapter<FavoriteRe
         @Override
         public void onClick(View view) {
 
-            Word word = words.get(getBindingAdapterPosition());
+            int position = getBindingAdapterPosition();
+            if (position == RecyclerView.NO_POSITION || position >= words.size()) {
+                return;
+            }
+
+            Word word = words.get(position);
 
             if( view == speaker){
 
 
-                String wordName = words.get(getBindingAdapterPosition()).getWord().toLowerCase();
+                String wordName = word.getWord().toLowerCase();
 
 
 
@@ -312,26 +317,26 @@ public class FavoriteRecyclerViewAdapter extends RecyclerView.Adapter<FavoriteRe
 
                     if(word.vocabularyType.equalsIgnoreCase("IELTS")){
 
-                        repository.updateIELTSFavoriteState(words.get(getBindingAdapterPosition()).position+"","False");
+                        repository.updateIELTSFavoriteState(word.position+"","False");
 
                     }
 
                     if(word.vocabularyType.equalsIgnoreCase("TOEFL")){
-                        repository.updateTOEFLFavoriteState(words.get(getBindingAdapterPosition()).position+"","False");
+                        repository.updateTOEFLFavoriteState(word.position+"","False");
 
 
                     }
 
                     if(word.vocabularyType.equalsIgnoreCase("SAT")){
 
-                        repository.updateSATFavoriteState(words.get(getBindingAdapterPosition()).position+"","False");
+                        repository.updateSATFavoriteState(word.position+"","False");
 
 
 
                     }
 
                     if(word.vocabularyType.equalsIgnoreCase("GRE")){
-                        repository.updateGREFavoriteState(words.get(getBindingAdapterPosition()).position+"","False");
+                        repository.updateGREFavoriteState(word.position+"","False");
 
                     }
 
@@ -344,30 +349,30 @@ public class FavoriteRecyclerViewAdapter extends RecyclerView.Adapter<FavoriteRe
                     sp.edit().putInt("favoriteCountProfile",favoriteCount).apply();
 
 
-                    isFav.set(getBindingAdapterPosition(),true);
+                    isFav.set(position,true);
                     favorite.setIconResource(R.drawable.ic_favorite_icon_active);
                     favorite.setTag(null);
 
-                    if(words.get(getBindingAdapterPosition()).level.equalsIgnoreCase("IELTS")){
+                    if(word.level.equalsIgnoreCase("IELTS")){
 
-                        repository.updateIELTSFavoriteState(words.get(getBindingAdapterPosition()).position+"","True");
-
-                    }
-
-                    if(words.get(getBindingAdapterPosition()).level.equalsIgnoreCase("TOEFL")){
-                        repository.updateTOEFLFavoriteState(words.get(getBindingAdapterPosition()).position+"","True");
+                        repository.updateIELTSFavoriteState(word.position+"","True");
 
                     }
 
-                    if(words.get(getBindingAdapterPosition()).level.equalsIgnoreCase("SAT")){
-                        repository.updateSATFavoriteState(words.get(getBindingAdapterPosition()).position+"","True");
+                    if(word.level.equalsIgnoreCase("TOEFL")){
+                        repository.updateTOEFLFavoriteState(word.position+"","True");
+
+                    }
+
+                    if(word.level.equalsIgnoreCase("SAT")){
+                        repository.updateSATFavoriteState(word.position+"","True");
 
 
 
                     }
-                    if(words.get(getBindingAdapterPosition()).level.equalsIgnoreCase("GRE")){
+                    if(word.level.equalsIgnoreCase("GRE")){
 
-                        repository.updateGREFavoriteState(words.get(getBindingAdapterPosition()).position+"","True");
+                        repository.updateGREFavoriteState(word.position+"","True");
 
 
                     }
@@ -375,9 +380,9 @@ public class FavoriteRecyclerViewAdapter extends RecyclerView.Adapter<FavoriteRe
                 }
 
 
-                words.remove(getBindingAdapterPosition());
-                isFav.remove(getBindingAdapterPosition());
-                notifyItemRemoved(getBindingAdapterPosition());}
+                words.remove(position);
+                isFav.remove(position);
+                notifyItemRemoved(position);}
         }
 
 

@@ -284,8 +284,18 @@ public class WordRecyclerViewAdapter extends RecyclerView.Adapter<RecyclerView.V
 
            // Toast.makeText(context,""+((Word) words.get(getAdapterPosition())).vocabularyType,Toast.LENGTH_SHORT).show();
 
-            Word word = (Word) words.get(getBindingAdapterPosition());
-            int wordPos = ((Word) words.get(getBindingAdapterPosition())).position;
+            int position = getBindingAdapterPosition();
+            if (position == RecyclerView.NO_POSITION || position >= words.size()) {
+                return;
+            }
+
+            Object item = words.get(position);
+            if (!(item instanceof Word)) {
+                return;
+            }
+
+            Word word = (Word) item;
+            int wordPos = word.position;
 
 
             if(view == speaker){
@@ -321,25 +331,25 @@ public class WordRecyclerViewAdapter extends RecyclerView.Adapter<RecyclerView.V
                     favoriteCount++;
                     sp.edit().putInt("favoriteCountProfile",favoriteCount).apply();
 
-                    if(((Word) words.get(getBindingAdapterPosition())).vocabularyType.equalsIgnoreCase("IELTS")){
+                    if(word.vocabularyType.equalsIgnoreCase("IELTS")){
                       //  ieltsWordDatabase.updateFav(wordPos+"","True");
 
                         repository.updateIELTSFavoriteState(wordPos+"","True");
 
                     }
 
-                    if( ((Word) words.get(getBindingAdapterPosition())).vocabularyType.equalsIgnoreCase("TOEFL")){
+                    if(word.vocabularyType.equalsIgnoreCase("TOEFL")){
                         //toeflWordDatabase.updateFav(wordPos+"","True");
                         repository.updateTOEFLFavoriteState(wordPos+"","True");
 
                     }
 
-                    if( ((Word) words.get(getBindingAdapterPosition())).vocabularyType.equalsIgnoreCase("SAT")){
+                    if(word.vocabularyType.equalsIgnoreCase("SAT")){
                         //satWordDatabase.updateFav(wordPos+"","True");
                         repository.updateSATFavoriteState(wordPos+"","True");
                     }
 
-                    if( ((Word) words.get(getBindingAdapterPosition())).vocabularyType.equalsIgnoreCase("GRE")){
+                    if(word.vocabularyType.equalsIgnoreCase("GRE")){
                         //greWordDatabase.updateFav(wordPos+"","True");
                         repository.updateGREFavoriteState(wordPos+"","True");
                     }
@@ -357,22 +367,22 @@ public class WordRecyclerViewAdapter extends RecyclerView.Adapter<RecyclerView.V
 
                     }
 
-                    if(((Word) words.get(getBindingAdapterPosition())).vocabularyType.equalsIgnoreCase("IELTS")){
+                    if(word.vocabularyType.equalsIgnoreCase("IELTS")){
                        // ieltsWordDatabase.updateFav(wordPos+"","false");
                         repository.updateIELTSFavoriteState(wordPos+"","false");
                     }
 
-                    if( ((Word) words.get(getBindingAdapterPosition())).vocabularyType.equalsIgnoreCase("TOEFL")){
+                    if(word.vocabularyType.equalsIgnoreCase("TOEFL")){
                         //toeflWordDatabase.updateFav(wordPos+"","false");
                         repository.updateTOEFLFavoriteState(wordPos+"","false");
                     }
 
-                    if( ((Word) words.get(getBindingAdapterPosition())).vocabularyType.equalsIgnoreCase("SAT")){
+                    if(word.vocabularyType.equalsIgnoreCase("SAT")){
                         //satWordDatabase.updateFav(wordPos+"","false");
                         repository.updateSATFavoriteState(wordPos+"","false");
                     }
 
-                    if( ((Word) words.get(getBindingAdapterPosition())).vocabularyType.equalsIgnoreCase("GRE")){
+                    if(word.vocabularyType.equalsIgnoreCase("GRE")){
                         //greWordDatabase.updateFav(wordPos+"","false");
 
                         repository.updateGREFavoriteState(wordPos+"","false");
