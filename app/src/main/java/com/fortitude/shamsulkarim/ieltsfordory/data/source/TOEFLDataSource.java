@@ -117,7 +117,7 @@ public class TOEFLDataSource extends DataSource{
 
             for(int i = startPoint; i < beginnerNumber; i++){
 
-                Word word = new Word(wordArray[i], translationArray[i],"", pronunArray[i], grammarArray[i], example1array[i], example2array[i], example3Array[i], vocabularyType[i], position[i], learnedStates.get(i),favoriteStates.get(i));
+                Word word = new Word(wordArray[i], translationArray[i],"", pronunArray[i], grammarArray[i], example1array[i], example2array[i], example3Array[i], vocabularyType[i], position[i], stateAt(learnedStates, i), stateAt(favoriteStates, i));
 
 
                 if(!secondLanguage.equalsIgnoreCase("english")){
@@ -146,6 +146,12 @@ public class TOEFLDataSource extends DataSource{
         return wordList;
     }
 
+    private String stateAt(CopyOnWriteArrayList<String> states, int index) {
+        if (index < 0 || index >= states.size()) {
+            return "false";
+        }
+        return states.get(index);
+    }
 
     @Override
     public List<Word> getBeginnerWords() {

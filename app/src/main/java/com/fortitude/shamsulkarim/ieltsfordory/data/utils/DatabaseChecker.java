@@ -5,7 +5,7 @@ import android.content.Context;
 import android.util.Log;
 
 import com.fortitude.shamsulkarim.ieltsfordory.R;
-import com.fortitude.shamsulkarim.ieltsfordory.data.repository.VocabularyRepository;
+import com.fortitude.shamsulkarim.ieltsfordory.data.prefs.AppPreferences;
 import com.fortitude.shamsulkarim.ieltsfordory.data.source.GREDataSource;
 import com.fortitude.shamsulkarim.ieltsfordory.data.source.IELTSDataSource;
 import com.fortitude.shamsulkarim.ieltsfordory.data.source.SATDataSource;
@@ -36,43 +36,27 @@ public class DatabaseChecker {
 
     public boolean isDatabaseLoaded() {
 
-        int totalWordsInDatabase = getTotalWordsInDatabase();
+        AppPreferences prefs = AppPreferences.get(context);
+        boolean ieltsActive = prefs.isIELTSActive();
+        boolean toeflActive = prefs.isTOEFLActive();
+        boolean satActive = prefs.isSATActive();
+        boolean greActive = prefs.isGREActive();
 
-        int requiredWordsInDatabase = getRequiredWordsInDatabase();
+        boolean ieltsLoaded = !ieltsActive || isIELTSDatabaseLoaded();
+        boolean toeflLoaded = !toeflActive || isTOEFLDatabaseLoaded();
+        boolean satLoaded = !satActive || isSATLDatabaseLoaded();
+        boolean greLoaded = !greActive || isGRELDatabaseLoaded();
 
+        Log.i(TAG, "ielts active=" + ieltsActive + " loaded=" + ieltsLoaded
+                + " size=" + ieltsDataSource.getIELTSDatabaseSize());
+        Log.i(TAG, "toefl active=" + toeflActive + " loaded=" + toeflLoaded
+                + " size=" + toeflDataSource.getTOEFLDatabaseSize());
+        Log.i(TAG, "sat active=" + satActive + " loaded=" + satLoaded
+                + " size=" + satDataSource.getSATDatabaseSize());
+        Log.i(TAG, "gre active=" + greActive + " loaded=" + greLoaded
+                + " size=" + greDataSource.getGREDatabaseSize());
 
-        Log.i(TAG, "Required words in db: " + requiredWordsInDatabase + " total words in db: " + totalWordsInDatabase);
-
-
-        if (totalWordsInDatabase < requiredWordsInDatabase) {
-
-            return false;
-        } else {
-            return true;
-        }
-
-
-    }
-
-    private int getRequiredWordsInDatabase() {
-        VocabularyRepository repository = new VocabularyRepository(context);
-
-        return repository.getTotalBeginnerCount()
-                + repository.getTotalIntermediateCount() + repository.getTotalAdvanceCount();
-    }
-
-    private int getTotalWordsInDatabase() {
-        int ieltsSize = ieltsDataSource.getIELTSDatabaseSize();
-        int toeflSize = toeflDataSource.getTOEFLDatabaseSize();
-        int satSize = satDataSource.getSATDatabaseSize();
-        int greSize = greDataSource.getGREDatabaseSize();
-
-        Log.i(TAG, "ielts in db: " + ieltsSize);
-        Log.i(TAG, "toefl in db: " + toeflSize);
-        Log.i(TAG, "sat in db: " + satSize);
-        Log.i(TAG, "gre in db: " + greSize);
-
-        return ieltsSize + toeflSize + satSize + greSize;
+        return ieltsLoaded && toeflLoaded && satLoaded && greLoaded;
     }
 
     public boolean isIELTSDatabaseLoaded() {

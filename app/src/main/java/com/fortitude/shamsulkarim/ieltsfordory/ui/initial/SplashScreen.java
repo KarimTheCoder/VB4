@@ -9,6 +9,7 @@ import android.view.Window;
 import android.view.WindowManager;
 import android.widget.ProgressBar;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AppCompatDelegate;
@@ -18,6 +19,7 @@ import com.fortitude.shamsulkarim.ieltsfordory.R;
 import com.fortitude.shamsulkarim.ieltsfordory.data.initializer.DatabaseInitializer;
 import com.fortitude.shamsulkarim.ieltsfordory.data.initializer.TaskListener;
 import com.fortitude.shamsulkarim.ieltsfordory.data.prefs.AppPreferences;
+import com.fortitude.shamsulkarim.ieltsfordory.data.utils.DatabaseChecker;
 import com.fortitude.shamsulkarim.ieltsfordory.ui.MainActivity;
 import com.github.ybq.android.spinkit.sprite.Sprite;
 import com.github.ybq.android.spinkit.style.ThreeBounce;
@@ -58,8 +60,13 @@ public class SplashScreen extends AppCompatActivity {
         DatabaseInitializer dbInitializer = new DatabaseInitializer(this, new TaskListener() {
             @Override
             public void onComplete() {
-                startActivity(new Intent(getApplicationContext(), MainActivity.class));
-                finish();
+                DatabaseChecker checker = new DatabaseChecker(SplashScreen.this);
+                if (checker.isDatabaseLoaded()) {
+                    startActivity(new Intent(getApplicationContext(), MainActivity.class));
+                    finish();
+                } else {
+                    onFailed();
+                }
             }
 
             @Override
@@ -69,6 +76,9 @@ public class SplashScreen extends AppCompatActivity {
 
             @Override
             public void onFailed() {
+                String message = getString(R.string.database_loading_failed);
+                progressText.setText(message);
+                Toast.makeText(SplashScreen.this, message, Toast.LENGTH_SHORT).show();
             }
         });
         dbInitializer.execute();

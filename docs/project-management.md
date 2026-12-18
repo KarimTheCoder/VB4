@@ -10,14 +10,13 @@ Crash investigation board for Vocabulary Builder 4.7. Each finding from the Pixe
 
 | Status | Count |
 |---|---|
-| Open | 13 |
+| Open | 12 |
 | In progress | 0 |
-| Done | 22 |
+| Done | 23 |
 | Blocked | 1 |
 
 ### Open
 
-- [VB4-006](#vb4-006) Short SQLite load can index past learned/favorite state
 - [VB4-007](#vb4-007) Spanish path can NPE on null `wordSL`
 - [VB4-008](#vb4-008) Unfavorite uses adapter position after `remove`
 - [VB4-009](#vb4-009) Word adapters click with `NO_POSITION`
@@ -42,6 +41,7 @@ Crash investigation board for Vocabulary Builder 4.7. Each finding from the Pixe
 - [VB4-003](#vb4-003) Learned practice buttons ignore the target level’s word count
 - [VB4-004](#vb4-004) `MediaPlayer.create()` can return null, then `.start()`
 - [VB4-005](#vb4-005) Delayed handlers can run after Train/Practice is destroyed
+- [VB4-006](#vb4-006) Short SQLite load can index past learned/favorite state
 - [VB4-020](#vb4-020) Home launch with pronunciation arrays
 - [VB4-021](#vb4-021) Words, Learned, Favorite, Profile, Settings screens
 - [VB4-022](#vb4-022) Spanish train with 3 words per session
@@ -63,30 +63,6 @@ Crash investigation board for Vocabulary Builder 4.7. Each finding from the Pixe
 ---
 
 ## Open tickets
-
-### VB4-006
-
-**Short SQLite load can index past learned/favorite state**
-
-| Field | Value |
-|---|---|
-| Status | Open |
-| Priority | P1 |
-| Type | Crash risk |
-| Device result | Not tested with a shortened DB |
-
-**What happens**  
-Data sources index `learnedStates.get(i)` and `favoriteStates.get(i)` by array index. Splash `onFailed()` is empty. If Main opens with a short DB, Home can throw `IndexOutOfBoundsException`.
-
-**Reproduce**  
-Shorten a vocab table, relaunch, and open Home if `DatabaseChecker` still treats the DB as loaded.
-
-**Files**  
-- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/data/source/IELTSDataSource.java`  
-- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/initial/SplashScreen.java`  
-- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/data/utils/DatabaseChecker.java`
-
----
 
 ### VB4-007
 
@@ -396,6 +372,36 @@ A clean last-answer pass now reaches Train finished, but Back after the last cor
 ---
 
 ## Done tickets
+
+### VB4-006
+
+**Short SQLite load can index past learned/favorite state**
+
+| Field | Value |
+|---|---|
+| Status | Done |
+| Priority | P1 |
+| Type | Crash risk |
+| Device result | Fixed and retested on Pixel 4 |
+
+**What happens**  
+Data sources index `learnedStates.get(i)` and `favoriteStates.get(i)` by array index. `DatabaseChecker` treated the DB as loaded from the summed row count of all four exam tables. Splash `onFailed()` is empty. If Main opens with a short DB, Home can throw `IndexOutOfBoundsException`.
+
+**Fix**  
+Launch now requires every active exam table to be full. A short table opens Splash, which pads missing rows and re-checks before Main. Splash shows **Database loading failed** if repair fails. IELTS, TOEFL, SAT, and GRE reads default a missing learned/favorite row to `"false"`.
+
+**Retest**  
+On Pixel 4 with the fixed build: a normal cold start opened Home with IELTS at 368 rows. After deleting the last 5 IELTS rows, launch saw size 363, opened Splash, repaired the table to 368, and opened Home. Learned IDs 1–6 and 258–260 stayed learned, with 0 favorites. Logcat had no crash. The original IELTS DB was restored afterward.
+
+**Files**  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/data/source/IELTSDataSource.java`  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/data/source/TOEFLDataSource.java`  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/data/source/SATDataSource.java`  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/data/source/GREDataSource.java`  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/initial/SplashScreen.java`  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/data/utils/DatabaseChecker.java`
+
+---
 
 ### VB4-005
 
