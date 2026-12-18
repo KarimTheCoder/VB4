@@ -10,15 +10,14 @@ Crash investigation board for Vocabulary Builder 4.7. Each finding from the Pixe
 
 | Status | Count |
 |---|---|
-| Open | 9 |
+| Open | 8 |
 | In progress | 0 |
-| Done | 26 |
+| Done | 27 |
 | Blocked | 1 |
 
 ### Open
 
 - [VB4-010](#vb4-010) Sign-in sync can crash on dirty Firebase data
-- [VB4-011](#vb4-011) Fragment `binding = null` while scroll/search/picker still runs
 - [VB4-012](#vb4-012) `MediaPlayer.prepare()` on the main thread
 - [VB4-013](#vb4-013) Full vocabulary load on the main thread
 - [VB4-014](#vb4-014) Train finished `parseInt` and null favorite fields
@@ -42,6 +41,7 @@ Crash investigation board for Vocabulary Builder 4.7. Each finding from the Pixe
 - [VB4-007](#vb4-007) Spanish path can NPE on null `wordSL`
 - [VB4-008](#vb4-008) Unfavorite uses adapter position after `remove`
 - [VB4-009](#vb4-009) Word adapters click with `NO_POSITION`
+- [VB4-011](#vb4-011) Fragment `binding = null` while scroll/search/picker still runs
 - [VB4-020](#vb4-020) Home launch with pronunciation arrays
 - [VB4-021](#vb4-021) Words, Learned, Favorite, Profile, Settings screens
 - [VB4-022](#vb4-022) Spanish train with 3 words per session
@@ -83,31 +83,6 @@ Settings → Google sign-in on an account whose Firebase node has a missing, non
 
 **Files**  
 - `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/utility/signin/SignInAndSync.java`
-
----
-
-### VB4-011
-
-**Fragment `binding = null` while scroll/search/picker still runs**
-
-| Field | Value |
-|---|---|
-| Status | Open |
-| Priority | P2 |
-| Type | Crash risk |
-| Device result | Fling then tab switch held; time picker leave held |
-
-**What happens**  
-`onDestroyView()` nulls binding. Scroll listeners and the reminder time-picker callback still use it.
-
-**Reproduce**  
-On Favorite, Learned, or Words, fling, then switch bottom tabs before the fling ends. On Profile, open the reminder time picker, switch tabs, then confirm a time.
-
-**Files**  
-- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/fragments/FavoriteFragment.java`  
-- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/fragments/LearnedFragment.java`  
-- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/fragments/AllWordsFragment.java`  
-- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/fragments/ProfileFragment.java`
 
 ---
 
@@ -301,6 +276,34 @@ A clean last-answer pass now reaches Train finished, but Back after the last cor
 ---
 
 ## Done tickets
+
+### VB4-011
+
+**Fragment `binding = null` while scroll/search/picker still runs**
+
+| Field | Value |
+|---|---|
+| Status | Done |
+| Priority | P2 |
+| Type | Crash risk |
+| Device result | Fixed and retested on Pixel 4 |
+
+**What happens**  
+`onDestroyView()` nulls binding. Scroll listeners and the reminder time-picker callback still use it.
+
+**Fix**  
+Favorite, Learned, and Words now remove scroll listeners and clear search/spinner callbacks in `onDestroyView()`. Leftover callbacks return if binding is null. Profile dismisses the reminder time picker in `onDestroyView()`, and the confirm callback updates the time label only while binding is still present.
+
+**Retest**  
+On Pixel 4 with the fixed build: fling then switch tabs on Words, Learned, and Favorite held, including search then switch. Profile opened the reminder time picker, Back left it, and OK confirmed a time, including after backgrounding the app. Logcat had no `NullPointerException`. The reminder switch was restored to off.
+
+**Files**  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/fragments/FavoriteFragment.java`  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/fragments/LearnedFragment.java`  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/fragments/AllWordsFragment.java`  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/fragments/ProfileFragment.java`
+
+---
 
 ### VB4-009
 

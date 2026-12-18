@@ -54,6 +54,7 @@ public class ProfileFragment extends Fragment {
     private final String TAG = "RemindMe";
     private LocalData localData;
     private AppPreferences prefs;
+    private TimePickerDialog timePickerDialog;
     private final ActivityResultLauncher<String> notificationPermissionLauncher =
             registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
                 if (binding == null) {
@@ -236,6 +237,10 @@ public class ProfileFragment extends Fragment {
 
     @Override
     public void onDestroyView() {
+        if (timePickerDialog != null && timePickerDialog.isShowing()) {
+            timePickerDialog.dismiss();
+        }
+        timePickerDialog = null;
         super.onDestroyView();
         binding = null;
     }
@@ -243,6 +248,9 @@ public class ProfileFragment extends Fragment {
     private boolean suppressDayChange;
 
     private void setupReminderDays() {
+        if (binding == null) {
+            return;
+        }
         int[] days = {
                 Calendar.MONDAY, Calendar.TUESDAY, Calendar.WEDNESDAY, Calendar.THURSDAY,
                 Calendar.FRIDAY, Calendar.SATURDAY, Calendar.SUNDAY
@@ -289,6 +297,9 @@ public class ProfileFragment extends Fragment {
     }
 
     private void updateSetTimeEnabled(boolean enabled) {
+        if (binding == null) {
+            return;
+        }
         binding.setAlarm.setEnabled(enabled);
         binding.setAlarm.setAlpha(enabled ? 1f : 0.4f);
         for (MaterialButton day : reminderDayButtons()) {
@@ -306,18 +317,20 @@ public class ProfileFragment extends Fragment {
     /// SET NOTIFICATION
 
     private void showTimePickerDialog(int h, int m) {
-        TimePickerDialog builder = new TimePickerDialog(getContext(), R.style.CompactTimePickerTheme,
+        timePickerDialog = new TimePickerDialog(getContext(), R.style.CompactTimePickerTheme,
                 (timePicker, hour, min) -> {
                     Log.d(TAG, "onTimeSet: hour " + hour);
                     Log.d(TAG, "onTimeSet: min " + min);
                     localData.set_hour(hour);
                     localData.set_min(min);
-                    binding.alarmTime.setText(getFormatedTime(hour, min));
+                    if (binding != null) {
+                        binding.alarmTime.setText(getFormatedTime(hour, min));
+                    }
                     NotificationScheduler.setReminder(getContext(), AlarmReceiver.class, localData.get_hour(),
                             localData.get_min());
                 }, h, m, false);
 
-        builder.show();
+        timePickerDialog.show();
     }
 
     public String getFormatedTime(int h, int m) {

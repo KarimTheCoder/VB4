@@ -37,6 +37,7 @@ public class AllWordsFragment extends Fragment
     private final ArrayList<Object> words = new ArrayList<>();
     private AppPreferences prefs;
     private TtsController ttsController;
+    private RecyclerView.OnScrollListener scrollListener;
 
     public AllWordsFragment() {
         // Required empty public constructor
@@ -90,9 +91,17 @@ public class AllWordsFragment extends Fragment
         binding.mSearch.setDimBackground(false);
         binding.mSearch.setShowSearchKey(true);
 
-        binding.mSearch.setOnClearSearchActionListener(() -> binding.wordSpinner.setVisibility(View.VISIBLE));
+        binding.mSearch.setOnClearSearchActionListener(() -> {
+            if (binding == null) {
+                return;
+            }
+            binding.wordSpinner.setVisibility(View.VISIBLE);
+        });
 
         binding.mSearch.setOnFocusChangeListener((v, hasFocus) -> {
+            if (binding == null) {
+                return;
+            }
             if (hasFocus && binding.mSearch.getQuery().isEmpty()) {
                 binding.wordSpinner.setVisibility(View.VISIBLE);
             }
@@ -101,6 +110,9 @@ public class AllWordsFragment extends Fragment
         binding.mSearch.setOnLeftMenuClickListener(new FloatingSearchView.OnLeftMenuClickListener() {
             @Override
             public void onMenuOpened() {
+                if (binding == null) {
+                    return;
+                }
                 binding.wordSpinner.setVisibility(View.VISIBLE);
             }
 
@@ -110,6 +122,9 @@ public class AllWordsFragment extends Fragment
         });
 
         binding.mSearch.setOnQueryChangeListener((oldQuery, newQuery) -> {
+            if (binding == null || adapter == null) {
+                return;
+            }
             adapter.getFilter().filter(newQuery);
             binding.wordSpinner.setVisibility(View.INVISIBLE);
         });
@@ -124,6 +139,9 @@ public class AllWordsFragment extends Fragment
     }
 
     private void showWordsForSelection(int selection) {
+        if (binding == null || adapter == null) {
+            return;
+        }
         words.clear();
         if (selection == 0) {
             words.addAll(repository.getBeginnerVocabulary());
@@ -136,10 +154,13 @@ public class AllWordsFragment extends Fragment
     }
 
     private void attachScrollPersistence() {
-        binding.newRecyclerView.addOnScrollListener(new RecyclerView.OnScrollListener() {
+        scrollListener = new RecyclerView.OnScrollListener() {
             @Override
             public void onScrolled(@NotNull RecyclerView rv, int dx, int dy) {
                 super.onScrolled(rv, dx, dy);
+                if (binding == null) {
+                    return;
+                }
                 LinearLayoutManager lm = (LinearLayoutManager) rv.getLayoutManager();
                 if (lm != null) {
                     int pos = lm.findFirstVisibleItemPosition();
@@ -149,7 +170,8 @@ public class AllWordsFragment extends Fragment
                     prefs.setWordFirstOffsetTop(offset);
                 }
             }
-        });
+        };
+        binding.newRecyclerView.addOnScrollListener(scrollListener);
     }
 
     private void restoreScrollPosition() {
@@ -169,6 +191,9 @@ public class AllWordsFragment extends Fragment
         binding.wordSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
             public void onItemSelected(AdapterView<?> adapterView, View view, int i, long l) {
+                if (binding == null) {
+                    return;
+                }
                 if (i >= 0 && i <= 2) {
                     prefs.setPrevWordSelection(i);
                     showWordsForSelection(i);
@@ -186,6 +211,28 @@ public class AllWordsFragment extends Fragment
 
     @Override
     public void onDestroyView() {
+        if (binding != null) {
+            if (scrollListener != null) {
+                binding.newRecyclerView.removeOnScrollListener(scrollListener);
+            }
+            binding.mSearch.setOnClearSearchActionListener(() -> {
+            });
+            binding.mSearch.setOnFocusChangeListener((v, hasFocus) -> {
+            });
+            binding.mSearch.setOnLeftMenuClickListener(new FloatingSearchView.OnLeftMenuClickListener() {
+                @Override
+                public void onMenuOpened() {
+                }
+
+                @Override
+                public void onMenuClosed() {
+                }
+            });
+            binding.mSearch.setOnQueryChangeListener((oldQuery, newQuery) -> {
+            });
+            binding.wordSpinner.setOnItemSelectedListener(null);
+        }
+        scrollListener = null;
         super.onDestroyView();
         binding = null;
     }

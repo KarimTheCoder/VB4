@@ -48,6 +48,7 @@ public class LearnedFragment extends Fragment
     private int selection;
     private String level;
     private TtsController ttsController;
+    private RecyclerView.OnScrollListener scrollListener;
 
     @Nullable
     @Override
@@ -62,10 +63,13 @@ public class LearnedFragment extends Fragment
         repository = new VocabularyRepository(requireContext());
         initialization();
 
-        binding.recyclerViewLearnedWords.addOnScrollListener(new RecyclerView.OnScrollListener() {
+        scrollListener = new RecyclerView.OnScrollListener() {
             @Override
             public void onScrolled(@NotNull RecyclerView recyclerView, int dx, int dy) {
                 super.onScrolled(recyclerView, dx, dy);
+                if (binding == null) {
+                    return;
+                }
 
                 if (dy > 0) {
                     System.out.println("Scrolled Downwards");
@@ -83,7 +87,8 @@ public class LearnedFragment extends Fragment
                     System.out.println("No Vertical Scrolled");
                 }
             }
-        });
+        };
+        binding.recyclerViewLearnedWords.addOnScrollListener(scrollListener);
 
         // Spinner
         selection = prefs.getPrevLearnedSelection();
@@ -155,11 +160,24 @@ public class LearnedFragment extends Fragment
     private void settingUpSearch() {
         binding.mSearch.setDimBackground(false);
         binding.mSearch.setShowSearchKey(true);
-        binding.mSearch.setOnClearSearchActionListener(() -> binding.wordSpinner.setVisibility(View.VISIBLE));
-        binding.mSearch.setOnFocusChangeListener((v, hasFocus) -> binding.wordSpinner.setVisibility(View.VISIBLE));
+        binding.mSearch.setOnClearSearchActionListener(() -> {
+            if (binding == null) {
+                return;
+            }
+            binding.wordSpinner.setVisibility(View.VISIBLE);
+        });
+        binding.mSearch.setOnFocusChangeListener((v, hasFocus) -> {
+            if (binding == null) {
+                return;
+            }
+            binding.wordSpinner.setVisibility(View.VISIBLE);
+        });
         binding.mSearch.setOnLeftMenuClickListener(new FloatingSearchView.OnLeftMenuClickListener() {
             @Override
             public void onMenuOpened() {
+                if (binding == null) {
+                    return;
+                }
                 binding.wordSpinner.setVisibility(View.VISIBLE);
             }
 
@@ -168,9 +186,17 @@ public class LearnedFragment extends Fragment
 
             }
         });
-        binding.mSearch.setOnClearSearchActionListener(() -> binding.wordSpinner.setVisibility(View.VISIBLE));
+        binding.mSearch.setOnClearSearchActionListener(() -> {
+            if (binding == null) {
+                return;
+            }
+            binding.wordSpinner.setVisibility(View.VISIBLE);
+        });
 
         binding.mSearch.setOnQueryChangeListener((oldQuery, newQuery) -> {
+            if (binding == null || adapter == null) {
+                return;
+            }
             adapter.getFilter().filter(newQuery);
             binding.wordSpinner.setVisibility(View.INVISIBLE);
         });
@@ -214,6 +240,9 @@ public class LearnedFragment extends Fragment
     /// // Spinner--------------------------
 
     protected void fabAnimation(boolean isVisible) {
+        if (binding == null) {
+            return;
+        }
         if (isVisible) {
             binding.fab.animate().translationY(0f);
         } else {
@@ -224,6 +253,9 @@ public class LearnedFragment extends Fragment
     // ---------------------------------------
 
     private void getBeginnerWordData() {
+        if (binding == null) {
+            return;
+        }
         words.clear();
         words.addAll(repository.getBeginnerLearnedWords());
 
@@ -244,6 +276,9 @@ public class LearnedFragment extends Fragment
     }
 
     private void getIntermediateWordData() {
+        if (binding == null) {
+            return;
+        }
         words.clear();
         words.addAll(repository.getIntermediateLearnedWords());
 
@@ -264,6 +299,9 @@ public class LearnedFragment extends Fragment
     }
 
     private void getAdvanceWordData() {
+        if (binding == null) {
+            return;
+        }
         words.clear();
         words.addAll(repository.getAdvanceLearnedWords());
 
@@ -292,6 +330,9 @@ public class LearnedFragment extends Fragment
         binding.wordSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
             public void onItemSelected(AdapterView<?> adapterView, View view, int i, long l) {
+                if (binding == null) {
+                    return;
+                }
                 if (i == 0) {
                     prefs.setPrevLearnedSelection(0);
                     getBeginnerWordData();
@@ -316,6 +357,28 @@ public class LearnedFragment extends Fragment
 
     @Override
     public void onDestroyView() {
+        if (binding != null) {
+            if (scrollListener != null) {
+                binding.recyclerViewLearnedWords.removeOnScrollListener(scrollListener);
+            }
+            binding.mSearch.setOnClearSearchActionListener(() -> {
+            });
+            binding.mSearch.setOnFocusChangeListener((v, hasFocus) -> {
+            });
+            binding.mSearch.setOnLeftMenuClickListener(new FloatingSearchView.OnLeftMenuClickListener() {
+                @Override
+                public void onMenuOpened() {
+                }
+
+                @Override
+                public void onMenuClosed() {
+                }
+            });
+            binding.mSearch.setOnQueryChangeListener((oldQuery, newQuery) -> {
+            });
+            binding.wordSpinner.setOnItemSelectedListener(null);
+        }
+        scrollListener = null;
         super.onDestroyView();
         binding = null;
     }

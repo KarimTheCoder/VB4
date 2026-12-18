@@ -46,6 +46,7 @@ public class FavoriteFragment extends Fragment
     private boolean isFabOptionOn = false;
     private TtsController ttsController;
     private int lastRecyclerViewPosition;
+    private RecyclerView.OnScrollListener scrollListener;
 
     @Nullable
     @Override
@@ -92,17 +93,23 @@ public class FavoriteFragment extends Fragment
 
         lastRecyclerViewPosition = prefs.getFavoriteScrollPos();
         binding.recyclerViewFavoriteWords.scrollToPosition(lastRecyclerViewPosition);
-        binding.recyclerViewFavoriteWords.addOnScrollListener(new RecyclerView.OnScrollListener() {
+        scrollListener = new RecyclerView.OnScrollListener() {
 
             @Override
             public void onScrollStateChanged(@NonNull RecyclerView recyclerView, int newState) {
                 super.onScrollStateChanged(recyclerView, newState);
+                if (binding == null) {
+                    return;
+                }
                 lastRecyclerViewPosition = layoutManager.findFirstVisibleItemPosition();
             }
 
             @Override
             public void onScrolled(@NotNull RecyclerView recyclerView, int dx, int dy) {
                 super.onScrolled(recyclerView, dx, dy);
+                if (binding == null) {
+                    return;
+                }
 
                 if (dy > 0) {
                     System.out.println("Scrolled Downwards");
@@ -121,7 +128,8 @@ public class FavoriteFragment extends Fragment
                     System.out.println("No Vertical Scrolled");
                 }
             }
-        });
+        };
+        binding.recyclerViewFavoriteWords.addOnScrollListener(scrollListener);
 
         binding.fabFavorite.setOnClickListener(view -> {
             if (words.size() < 1) {
@@ -137,7 +145,12 @@ public class FavoriteFragment extends Fragment
         binding.mSearch.setDimBackground(false);
         binding.mSearch.setShowSearchKey(true);
 
-        binding.mSearch.setOnQueryChangeListener((oldQuery, newQuery) -> adapter.getFilter().filter(newQuery));
+        binding.mSearch.setOnQueryChangeListener((oldQuery, newQuery) -> {
+            if (binding == null || adapter == null) {
+                return;
+            }
+            adapter.getFilter().filter(newQuery);
+        });
 
         return v;
     }
@@ -150,7 +163,7 @@ public class FavoriteFragment extends Fragment
     }
 
     protected void fabAnimation(boolean isVisible) {
-        if (fabVisible == isVisible) {
+        if (binding == null || fabVisible == isVisible) {
             return;
         }
         fabVisible = isVisible;
@@ -160,6 +173,14 @@ public class FavoriteFragment extends Fragment
 
     @Override
     public void onDestroyView() {
+        if (binding != null) {
+            if (scrollListener != null) {
+                binding.recyclerViewFavoriteWords.removeOnScrollListener(scrollListener);
+            }
+            binding.mSearch.setOnQueryChangeListener((oldQuery, newQuery) -> {
+            });
+        }
+        scrollListener = null;
         super.onDestroyView();
         binding = null;
     }
