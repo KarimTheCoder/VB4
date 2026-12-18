@@ -122,97 +122,79 @@ public class TrainFinishedActivity extends AppCompatActivity {
 
     private void gettingLearnedWords() {
         if (level.equalsIgnoreCase("beginner")) {
-            Cursor beginner = justLearnedDatabaseBeginner.getData();
-            int newLearnedWordCountInt = 0;
-
-            while (beginner.moveToNext()) {
-                newLearnedWordCountInt++;
-
-                Word word = new Word(beginner.getString(2) + "", "", "", "", "", "", "", "",
-                        beginner.getString(10) + "", Integer.parseInt(beginner.getString(1)), "",
-                        beginner.getString(12));
-
-                if (beginner.getString(13).equalsIgnoreCase("false")) {
-                    learnedWords.add(word);
-                } else {
-                    binding.mostMistakenCard.setVisibility(View.VISIBLE);
-                    binding.mostMistakenImage.setVisibility(View.VISIBLE);
-                    binding.mostMistakenText.setVisibility(View.VISIBLE);
-
-                    mostMistakenWord = word;
-                    binding.trainFinishedWord.setText(mostMistakenWord.getWord());
-
-                    if (mostMistakenWord.isFavorite.equalsIgnoreCase("True")) {
-                        binding.trainFinishedFavorite.setIconResource(R.drawable.ic_favorite_icon_active);
-                    }
-                }
-            }
-            binding.trainFinishedNewLearnedWordCountText
-                    .setText(getString(R.string.new_words_learned, newLearnedWordCountInt));
+            loadLearnedWords(justLearnedDatabaseBeginner.getData(), "");
         }
 
         if (level.equalsIgnoreCase("intermediate")) {
-            Cursor intermediate = justLearnedDatabaseIntermediate.getData();
-            int newLearnedWordCountInt = 0;
-
-            while (intermediate.moveToNext()) {
-                newLearnedWordCountInt++;
-
-                Word word = new Word(intermediate.getString(2) + "", "", "", "", "", "", "", "",
-                        intermediate.getString(10) + "", Integer.parseInt(intermediate.getString(1)), "True",
-                        intermediate.getString(12));
-
-                if (intermediate.getString(13).equalsIgnoreCase("false")) {
-                    learnedWords.add(word);
-                } else {
-                    binding.mostMistakenCard.setVisibility(View.VISIBLE);
-                    binding.mostMistakenImage.setVisibility(View.VISIBLE);
-                    binding.mostMistakenText.setVisibility(View.VISIBLE);
-
-                    mostMistakenWord = word;
-                    binding.trainFinishedWord.setText(mostMistakenWord.getWord());
-
-                    if (mostMistakenWord.isFavorite.equalsIgnoreCase("True")) {
-                        binding.trainFinishedFavorite.setIconResource(R.drawable.ic_favorite_icon_active);
-                    }
-                }
-            }
-            binding.trainFinishedNewLearnedWordCountText
-                    .setText(getString(R.string.new_words_learned, newLearnedWordCountInt));
+            loadLearnedWords(justLearnedDatabaseIntermediate.getData(), "True");
         }
 
         if (level.equalsIgnoreCase("advance")) {
-            int newLearnedWordCountInt = 0;
-            Cursor advance = justLearnedDatabaseAdvance.getData();
+            loadLearnedWords(justLearnedDatabaseAdvance.getData(), "");
+        }
+    }
 
-            while (advance.moveToNext()) {
+    private void loadLearnedWords(Cursor cursor, String learnedState) {
+        int newLearnedWordCountInt = 0;
+        try {
+            while (cursor.moveToNext()) {
+                Integer position = parsePosition(cursor.getString(1));
+                if (position == null) {
+                    continue;
+                }
+
                 newLearnedWordCountInt++;
+                Word word = new Word(emptyIfNull(cursor.getString(2)), "", "", "", "", "", "", "",
+                        emptyIfNull(cursor.getString(10)), position, learnedState,
+                        emptyIfNull(cursor.getString(12)));
 
-                Word word = new Word(advance.getString(2) + "", "", "", "", "", "", "", "", advance.getString(10) + "",
-                        Integer.parseInt(advance.getString(1)), "", advance.getString(12));
-
-                if (advance.getString(13).equalsIgnoreCase("false")) {
+                if (!"true".equalsIgnoreCase(emptyIfNull(cursor.getString(13)))) {
                     learnedWords.add(word);
                 } else {
                     binding.mostMistakenCard.setVisibility(View.VISIBLE);
                     binding.mostMistakenImage.setVisibility(View.VISIBLE);
                     binding.mostMistakenText.setVisibility(View.VISIBLE);
+
                     mostMistakenWord = word;
                     binding.trainFinishedWord.setText(mostMistakenWord.getWord());
 
-                    if (mostMistakenWord.isFavorite.equalsIgnoreCase("True")) {
+                    if ("true".equalsIgnoreCase(mostMistakenWord.isFavorite)) {
                         binding.trainFinishedFavorite.setIconResource(R.drawable.ic_favorite_icon_active);
                     }
                 }
             }
-            binding.trainFinishedNewLearnedWordCountText
-                    .setText(getString(R.string.new_words_learned, newLearnedWordCountInt));
+        } finally {
+            cursor.close();
+        }
+        binding.trainFinishedNewLearnedWordCountText
+                .setText(getString(R.string.new_words_learned, newLearnedWordCountInt));
+    }
+
+    private Integer parsePosition(String value) {
+        if (value == null) {
+            return null;
+        }
+        try {
+            return Integer.parseInt(value.trim());
+        } catch (NumberFormatException ignored) {
+            return null;
         }
     }
 
+    private String emptyIfNull(String value) {
+        return value == null ? "" : value;
+    }
+
+    private boolean isTrue(String value) {
+        return "true".equalsIgnoreCase(value);
+    }
+
     private void setFavorite() {
+        if (mostMistakenWord == null) {
+            return;
+        }
         if (mostMistakenWord.vocabularyType.equalsIgnoreCase("IELTS")) {
-            if (mostMistakenWord.isFavorite.equalsIgnoreCase("true")) {
+            if (isTrue(mostMistakenWord.isFavorite)) {
                 mostMistakenWord.setIsFavorite("false");
                 repository.updateIELTSFavoriteState(mostMistakenWord.position + "", "false");
                 binding.trainFinishedFavorite.setIconResource(R.drawable.ic_favorite_icon);
@@ -224,7 +206,7 @@ public class TrainFinishedActivity extends AppCompatActivity {
         }
 
         if (mostMistakenWord.vocabularyType.equalsIgnoreCase("TOEFL")) {
-            if (mostMistakenWord.isFavorite.equalsIgnoreCase("true")) {
+            if (isTrue(mostMistakenWord.isFavorite)) {
                 mostMistakenWord.setIsFavorite("false");
                 binding.trainFinishedFavorite.setIconResource(R.drawable.ic_favorite_icon);
                 repository.updateTOEFLFavoriteState(mostMistakenWord.position + "", "false");
@@ -236,7 +218,7 @@ public class TrainFinishedActivity extends AppCompatActivity {
         }
 
         if (mostMistakenWord.vocabularyType.equalsIgnoreCase("SAT")) {
-            if (mostMistakenWord.isFavorite.equalsIgnoreCase("true")) {
+            if (isTrue(mostMistakenWord.isFavorite)) {
                 mostMistakenWord.setIsFavorite("false");
                 repository.updateSATFavoriteState(mostMistakenWord.position + "", "false");
                 binding.trainFinishedFavorite.setIconResource(R.drawable.ic_favorite_icon);
@@ -248,7 +230,7 @@ public class TrainFinishedActivity extends AppCompatActivity {
         }
 
         if (mostMistakenWord.vocabularyType.equalsIgnoreCase("GRE")) {
-            if (mostMistakenWord.isFavorite.equalsIgnoreCase("true")) {
+            if (isTrue(mostMistakenWord.isFavorite)) {
                 mostMistakenWord.setIsFavorite("false");
                 binding.trainFinishedFavorite.setIconResource(R.drawable.ic_favorite_icon);
                 repository.updateGREFavoriteState(mostMistakenWord.position + "", "false");
@@ -261,8 +243,11 @@ public class TrainFinishedActivity extends AppCompatActivity {
     }
 
     private void setUnlearn() {
+        if (mostMistakenWord == null) {
+            return;
+        }
         if (mostMistakenWord.vocabularyType.equalsIgnoreCase("IELTS")) {
-            if (mostMistakenWord.isLearned.equalsIgnoreCase("true")) {
+            if (isTrue(mostMistakenWord.isLearned)) {
                 mostMistakenWord.setIsLearned("false");
                 repository.updateIELTSLearnState(mostMistakenWord.position + "", "false");
                 binding.trainFinishedUnlearn.setText("Learn");
@@ -274,7 +259,7 @@ public class TrainFinishedActivity extends AppCompatActivity {
         }
 
         if (mostMistakenWord.vocabularyType.equalsIgnoreCase("TOEFL")) {
-            if (mostMistakenWord.isLearned.equalsIgnoreCase("true")) {
+            if (isTrue(mostMistakenWord.isLearned)) {
                 mostMistakenWord.setIsLearned("false");
                 binding.trainFinishedUnlearn.setText("Learn");
                 repository.updateTOEFLLearnState(mostMistakenWord.position + "", "false");
@@ -286,7 +271,7 @@ public class TrainFinishedActivity extends AppCompatActivity {
         }
 
         if (mostMistakenWord.vocabularyType.equalsIgnoreCase("SAT")) {
-            if (mostMistakenWord.isLearned.equalsIgnoreCase("true")) {
+            if (isTrue(mostMistakenWord.isLearned)) {
                 mostMistakenWord.setIsLearned("false");
                 repository.updateSATLearnState(mostMistakenWord.position + "", "false");
                 binding.trainFinishedUnlearn.setText("Learn");
@@ -298,7 +283,7 @@ public class TrainFinishedActivity extends AppCompatActivity {
         }
 
         if (mostMistakenWord.vocabularyType.equalsIgnoreCase("GRE")) {
-            if (mostMistakenWord.isLearned.equalsIgnoreCase("true")) {
+            if (isTrue(mostMistakenWord.isLearned)) {
                 mostMistakenWord.setIsLearned("false");
                 binding.trainFinishedUnlearn.setText("Learn");
                 repository.updateGRELearnState(mostMistakenWord.position + "", "false");

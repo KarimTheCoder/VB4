@@ -10,15 +10,14 @@ Crash investigation board for Vocabulary Builder 4.7. Each finding from the Pixe
 
 | Status | Count |
 |---|---|
-| Open | 6 |
+| Open | 5 |
 | In progress | 0 |
-| Done | 29 |
+| Done | 30 |
 | Blocked | 1 |
 
 ### Open
 
 - [VB4-010](#vb4-010) Sign-in sync can crash on dirty Firebase data
-- [VB4-014](#vb4-014) Train finished `parseInt` and null favorite fields
 - [VB4-015](#vb4-015) Audio temp file can stay null
 - [VB4-016](#vb4-016) Practice timer keeps running after the activity is gone
 - [VB4-017](#vb4-017) Re-favorite uses `word.level`, which is often null
@@ -42,6 +41,7 @@ Crash investigation board for Vocabulary Builder 4.7. Each finding from the Pixe
 - [VB4-011](#vb4-011) Fragment `binding = null` while scroll/search/picker still runs
 - [VB4-012](#vb4-012) `MediaPlayer.prepare()` on the main thread
 - [VB4-013](#vb4-013) Full vocabulary load on the main thread
+- [VB4-014](#vb4-014) Train finished `parseInt` and null favorite fields
 - [VB4-020](#vb4-020) Home launch with pronunciation arrays
 - [VB4-021](#vb4-021) Words, Learned, Favorite, Profile, Settings screens
 - [VB4-022](#vb4-022) Spanish train with 3 words per session
@@ -83,28 +83,6 @@ Settings → Google sign-in on an account whose Firebase node has a missing, non
 
 **Files**  
 - `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/utility/signin/SignInAndSync.java`
-
----
-
-### VB4-014
-
-**Train finished `parseInt` and null favorite fields**
-
-| Field | Value |
-|---|---|
-| Status | Open |
-| Priority | P2 |
-| Type | Crash risk |
-| Device result | Normal finished screen held |
-
-**What happens**  
-`TrainFinishedActivity` builds words with `Integer.parseInt` on `WORDDATABASEPOS`. A non-numeric value crashes. `mostMistakenWord.isFavorite` can NPE if it is null. Favorite/Unlearn on the mistaken card NPEs if `mostMistakenWord` is null.
-
-**Reproduce**  
-Corrupt JustLearned `WORDDATABASEPOS`, then finish a Beginner train.
-
-**Files**  
-- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/train/TrainFinishedActivity.java`
 
 ---
 
@@ -227,6 +205,32 @@ A clean last-answer pass now reaches Train finished, but Back after the last cor
 ---
 
 ## Done tickets
+
+### VB4-014
+
+**Train finished `parseInt` and null favorite fields**
+
+| Field | Value |
+|---|---|
+| Status | Done |
+| Priority | P2 |
+| Type | Crash risk |
+| Device result | Fixed and retested on Pixel 4 |
+
+**What happens**  
+`TrainFinishedActivity` builds words with `Integer.parseInt` on `WORDDATABASEPOS`. A non-numeric value crashes. `mostMistakenWord.isFavorite` can NPE if it is null. Favorite/Unlearn on the mistaken card NPEs if `mostMistakenWord` is null.
+
+**Fix**  
+Train Finished skips JustLearned rows whose position is missing or not an integer, treats missing favorite/mistaken fields as empty, and ignores Favorite/Unlearn when there is no mistaken word. The finished word list uses the same null-safe favorite and Unlearn checks.
+
+**Retest**  
+On Pixel 4 with the 00:02 build: a Beginner finish with no quiz showed 3 learned words and no crash when the hidden mistaken-card area was tapped. A quiz finish showed the mistaken-word card for Poverty; Favorite, Unfavorite, Unlearn, and Learn on that card all held. After JustLearned was given `WORDDATABASEPOS=bad-pos` and a null `FAV`, recreating Train Finished skipped the bad row, showed `2 new words learned!`, listed Reduce and Tricky, and stayed up when Tricky was favorited. Train Finished logcat had no crash, and `dumpsys activity lastanr` stayed empty. Tricky was unfavorited afterward.
+
+**Files**  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/train/TrainFinishedActivity.java`  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/adapters/TrainFinishedWordRecyclerView.java`
+
+---
 
 ### VB4-013
 

@@ -59,8 +59,10 @@ public class TrainFinishedWordRecyclerView extends RecyclerView.Adapter<TrainFin
 
         holder.word.setText(words.get(position).getWord());
 
-        if(words.get(position).getIsFavorite().equalsIgnoreCase("true")){
+        if(isTrue(words.get(position).getIsFavorite())){
             holder.favorite.setIconResource(R.drawable.ic_favorite_icon_active);
+        } else {
+            holder.favorite.setIconResource(R.drawable.ic_favorite_icon);
         }
 
     }
@@ -74,6 +76,10 @@ public class TrainFinishedWordRecyclerView extends RecyclerView.Adapter<TrainFin
     @Override
     public int getItemCount() {
         return words.size();
+    }
+
+    private static boolean isTrue(String value) {
+        return "true".equalsIgnoreCase(value);
     }
 
 
@@ -101,10 +107,15 @@ public class TrainFinishedWordRecyclerView extends RecyclerView.Adapter<TrainFin
 
 
         private void setUnlearn(){
+            if (mostMistakenWord == null
+                    || mostMistakenWord.vocabularyType == null
+                    || mostMistakenWord.isLearned == null) {
+                return;
+            }
 
             if(mostMistakenWord.vocabularyType.equalsIgnoreCase("IELTS")){
 
-                if(mostMistakenWord.isLearned.equalsIgnoreCase("true")){
+                if(isTrue(mostMistakenWord.isLearned)){
 
                     mostMistakenWord.setIsLearned("false");
                     ieltsWordDatabase.updateLearned(mostMistakenWord.position+"","false");
@@ -124,7 +135,7 @@ public class TrainFinishedWordRecyclerView extends RecyclerView.Adapter<TrainFin
 
             if(mostMistakenWord.vocabularyType.equalsIgnoreCase("TOEFL")){
 
-                if(mostMistakenWord.isLearned.equalsIgnoreCase("true")){
+                if(isTrue(mostMistakenWord.isLearned)){
 
                     mostMistakenWord.setIsLearned("false");
                     unlearnButton.setText("Learn");
@@ -141,7 +152,7 @@ public class TrainFinishedWordRecyclerView extends RecyclerView.Adapter<TrainFin
 
             if(mostMistakenWord.vocabularyType.equalsIgnoreCase("SAT")){
 
-                if(mostMistakenWord.isLearned.equalsIgnoreCase("true")){
+                if(isTrue(mostMistakenWord.isLearned)){
 
                     mostMistakenWord.setIsLearned("false");
                     satWordDatabase.updateLearned(mostMistakenWord.position+"","false");
@@ -158,7 +169,7 @@ public class TrainFinishedWordRecyclerView extends RecyclerView.Adapter<TrainFin
 
             if(mostMistakenWord.vocabularyType.equalsIgnoreCase("GRE")){
 
-                if(mostMistakenWord.isLearned.equalsIgnoreCase("true")){
+                if(isTrue(mostMistakenWord.isLearned)){
 
                     mostMistakenWord.setIsLearned("false");
                     unlearnButton.setText("Learn");
@@ -185,10 +196,12 @@ public class TrainFinishedWordRecyclerView extends RecyclerView.Adapter<TrainFin
             }
 
             mostMistakenWord = words.get(position);
+            if (mostMistakenWord == null) {
+                return;
+            }
 
             String vocabularyType = mostMistakenWord.vocabularyType;
             String isFavorite = mostMistakenWord.isFavorite;
-            String isLearned = mostMistakenWord.isLearned;
             int databasePosition = mostMistakenWord.position;
 
             //Toast.makeText(v.getContext(),vocabularyType,Toast.LENGTH_SHORT).show();
@@ -201,8 +214,11 @@ public class TrainFinishedWordRecyclerView extends RecyclerView.Adapter<TrainFin
             }
 
             if( v == favorite){
+                if (vocabularyType == null) {
+                    return;
+                }
 
-                if(isFavorite.equalsIgnoreCase("true")){
+                if(isTrue(isFavorite)){
 
                     if(vocabularyType.equalsIgnoreCase("IELTS")){
 
