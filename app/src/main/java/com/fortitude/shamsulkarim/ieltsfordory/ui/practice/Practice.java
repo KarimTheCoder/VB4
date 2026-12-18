@@ -8,6 +8,7 @@ import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.Looper;
 import android.text.Spannable;
 import android.text.SpannableStringBuilder;
 import android.text.style.ForegroundColorSpan;
@@ -57,6 +58,7 @@ public class Practice extends AppCompatActivity
     private boolean soundState = true;
     private boolean nextButtonShown = true;
     private final QuizSoundPlayer quizSoundPlayer = new QuizSoundPlayer();
+    private final Handler handler = new Handler(Looper.getMainLooper());
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -180,7 +182,10 @@ public class Practice extends AppCompatActivity
         // Check for completion
         if (viewModel.getFiveWordSize() > 0
                 && viewModel.getTotalCycle() == (viewModel.getFiveWordSize() * viewModel.getRepeatPerSession())) {
-            new Handler().postDelayed(() -> {
+            handler.postDelayed(() -> {
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
                 hideViews();
                 binding.spinAdLoading.setVisibility(View.VISIBLE);
                 startActivity(new Intent(getApplicationContext(), PracticeFinished.class));
@@ -285,6 +290,7 @@ public class Practice extends AppCompatActivity
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        handler.removeCallbacksAndMessages(null);
         quizSoundPlayer.release();
         if (ttsController != null) {
             ttsController.shutdown();

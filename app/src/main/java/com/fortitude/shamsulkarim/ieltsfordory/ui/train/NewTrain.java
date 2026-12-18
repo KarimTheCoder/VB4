@@ -9,6 +9,7 @@ import android.media.MediaPlayer;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.Looper;
 import android.text.Spannable;
 import android.text.SpannableStringBuilder;
 import android.text.style.ForegroundColorSpan;
@@ -68,6 +69,7 @@ public class NewTrain extends AppCompatActivity
     private NewTrainRecyclerView adapter;
     private AudioRepository audioRepository;
     private final QuizSoundPlayer quizSoundPlayer = new QuizSoundPlayer();
+    private final Handler handler = new Handler(Looper.getMainLooper());
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -128,6 +130,7 @@ public class NewTrain extends AppCompatActivity
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        handler.removeCallbacksAndMessages(null);
         quizSoundPlayer.release();
         if (ttsController != null) {
             ttsController.shutdown();
@@ -232,7 +235,6 @@ public class NewTrain extends AppCompatActivity
 
     private void showWords(int showCycle) {
 
-        Handler handler = new Handler();
         int sessionMax = viewModel.FIVE_WORD_SIZE * (1 + viewModel.repeatPerSession);
         if (sessionMax > 0) {
             binding.progress1.setMax(sessionMax);
@@ -273,6 +275,9 @@ public class NewTrain extends AppCompatActivity
                 handler.postDelayed(new Runnable() {
                     @Override
                     public void run() {
+                        if (isFinishing() || isDestroyed()) {
+                            return;
+                        }
                         DefExamAnimation();
                     }
                 }, 200L);
@@ -453,11 +458,12 @@ public class NewTrain extends AppCompatActivity
             viewModel.saveProgress();
             viewModel.saveMostMistakenWord(pos);
 
-            Handler handler = new Handler();
-
             handler.postDelayed(new Runnable() {
                 @Override
                 public void run() {
+                    if (isFinishing() || isDestroyed()) {
+                        return;
+                    }
 
                     hideViews();
                     binding.spinAdLoading.setVisibility(View.VISIBLE);
@@ -673,9 +679,10 @@ public class NewTrain extends AppCompatActivity
                 viewModel.updateJustlearnedDatabase(-1);
                 viewModel.updateLearnedDatabase();
 
-                Handler handler = new Handler();
-
                 handler.postDelayed(() -> {
+                    if (isFinishing() || isDestroyed()) {
+                        return;
+                    }
 
                     NewTrain.this
                             .startActivity(new Intent(getApplicationContext(), TrainFinishedActivity.class));

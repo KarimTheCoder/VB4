@@ -10,15 +10,13 @@ Crash investigation board for Vocabulary Builder 4.7. Each finding from the Pixe
 
 | Status | Count |
 |---|---|
-| Open | 15 |
+| Open | 13 |
 | In progress | 0 |
-| Done | 20 |
+| Done | 22 |
 | Blocked | 1 |
 
 ### Open
 
-- [VB4-004](#vb4-004) `MediaPlayer.create()` can return null, then `.start()`
-- [VB4-005](#vb4-005) Delayed handlers can run after Train/Practice is destroyed
 - [VB4-006](#vb4-006) Short SQLite load can index past learned/favorite state
 - [VB4-007](#vb4-007) Spanish path can NPE on null `wordSL`
 - [VB4-008](#vb4-008) Unfavorite uses adapter position after `remove`
@@ -42,6 +40,8 @@ Crash investigation board for Vocabulary Builder 4.7. Each finding from the Pixe
 - [VB4-001](#vb4-001) Practice crashes when a learned level has 1–3 words
 - [VB4-002](#vb4-002) Train quiz crashes when 1–3 unlearned words remain
 - [VB4-003](#vb4-003) Learned practice buttons ignore the target level’s word count
+- [VB4-004](#vb4-004) `MediaPlayer.create()` can return null, then `.start()`
+- [VB4-005](#vb4-005) Delayed handlers can run after Train/Practice is destroyed
 - [VB4-020](#vb4-020) Home launch with pronunciation arrays
 - [VB4-021](#vb4-021) Words, Learned, Favorite, Profile, Settings screens
 - [VB4-022](#vb4-022) Spanish train with 3 words per session
@@ -63,54 +63,6 @@ Crash investigation board for Vocabulary Builder 4.7. Each finding from the Pixe
 ---
 
 ## Open tickets
-
-### VB4-004
-
-**`MediaPlayer.create()` can return null, then `.start()`**
-
-| Field | Value |
-|---|---|
-| Status | Open |
-| Priority | P1 |
-| Type | Crash risk |
-| Device result | Not reproduced on Pixel 4 |
-
-**What happens**  
-Sound defaults to on. `MediaPlayer.create()` returns null if the raw resource cannot be prepared. The next `.start()` is an NPE. Players are also created without `release()`.
-
-**Reproduce**  
-Keep sound on. Answer a quiz card, or finish train/practice. More likely under memory pressure.
-
-**Files**  
-- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/practice/Practice.java`  
-- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/train/NewTrain.java`  
-- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/train/TrainFinishedActivity.java`  
-- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/practice/PracticeFinished.java`
-
----
-
-### VB4-005
-
-**Delayed handlers can run after Train/Practice is destroyed**
-
-| Field | Value |
-|---|---|
-| Status | Open |
-| Priority | P1 |
-| Type | Crash risk |
-| Device result | Mid-session leave held; finish-delay race not completed |
-
-**What happens**  
-Train and Practice post 200 ms callbacks that touch `binding` and start the finished activity. Those handlers are not removed in `onDestroy()`.
-
-**Reproduce**  
-Finish the last quiz answer, then Back → OK within about 200 ms. Also leave during the first-word 200 ms animation delay.
-
-**Files**  
-- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/train/NewTrain.java`  
-- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/practice/Practice.java`
-
----
 
 ### VB4-006
 
@@ -435,7 +387,7 @@ Same handler path as VB4-005. The Pixel 4 run started a train session, but the q
 Finish the last correct answer, then Back → OK within about 200 ms.
 
 **Blocker**  
-Needs a clean last-answer pass with correct answers only.
+A clean last-answer pass now reaches Train finished, but Back after the last correct answer landed after the finished screen was already open. The 200 ms leave window was not hit.
 
 **Files**  
 - `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/train/NewTrain.java`  
@@ -444,6 +396,61 @@ Needs a clean last-answer pass with correct answers only.
 ---
 
 ## Done tickets
+
+### VB4-005
+
+**Delayed handlers can run after Train/Practice is destroyed**
+
+| Field | Value |
+|---|---|
+| Status | Done |
+| Priority | P1 |
+| Type | Crash risk |
+| Device result | Fixed and retested on Pixel 4 |
+
+**What happens**  
+Train and Practice post 200 ms callbacks that touch `binding` and start the finished activity. Those handlers are not removed in `onDestroy()`.
+
+**Fix**  
+`NewTrain` and `Practice` now keep one main-thread `Handler`. Delayed callbacks return if the activity is finishing or destroyed, and `onDestroy()` cancels pending callbacks.
+
+**Retest**  
+On Pixel 4 with the fixed build: Train mid-session Back → OK returned Home. Leaving Train during the first-word delay returned Home. A full Train session reached Train finished. Practice mid-session Back → OK returned Home. A full Practice session reached Practice finished. Logcat had no crash. The 200 ms last-answer Back race is still VB4-019.
+
+**Files**  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/train/NewTrain.java`  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/practice/Practice.java`
+
+---
+
+### VB4-004
+
+**`MediaPlayer.create()` can return null, then `.start()`**
+
+| Field | Value |
+|---|---|
+| Status | Done |
+| Priority | P1 |
+| Type | Crash risk |
+| Device result | Fixed and retested on Pixel 4 |
+
+**What happens**  
+Sound defaults to on. `MediaPlayer.create()` returns null if the raw resource cannot be prepared. The next `.start()` is an NPE. Players are also created without `release()`.
+
+**Fix**  
+Quiz and finished-screen sounds now go through `QuizSoundPlayer`. Playback is skipped when sound is off or `create()` returns null. `start()` errors are caught, and each player is released on completion, error, or activity destroy.
+
+**Retest**  
+On Pixel 4 with the fixed 4.7 build and sound on: Beginner learned practice played wrong, correct, and finished sounds and reached Practice finished. Train played wrong, correct, and finished sounds and reached Train finished. A second practice session in the same process also finished. Logcat had no `NullPointerException`, no fatal crash, and no `MediaPlayer finalized without being released` warnings from these paths.
+
+**Files**  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/utility/QuizSoundPlayer.java`  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/practice/Practice.java`  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/train/NewTrain.java`  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/train/TrainFinishedActivity.java`  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/practice/PracticeFinished.java`
+
+---
 
 ### VB4-002
 
