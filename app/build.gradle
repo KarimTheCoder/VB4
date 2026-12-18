@@ -14,7 +14,7 @@ android {
         applicationId 'com.fortitude.apps.vocabularybuilder'
         minSdk 26
         targetSdk 36
-        versionCode 66
+        versionCode 67
         multiDexEnabled true
         versionName "4.7"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
