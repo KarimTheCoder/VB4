@@ -10,16 +10,14 @@ Crash investigation board for Vocabulary Builder 4.7. Each finding from the Pixe
 
 | Status | Count |
 |---|---|
-| Open | 3 |
+| Open | 1 |
 | In progress | 0 |
-| Done | 32 |
+| Done | 34 |
 | Blocked | 1 |
 
 ### Open
 
 - [VB4-010](#vb4-010) Sign-in sync can crash on dirty Firebase data
-- [VB4-017](#vb4-017) Re-favorite uses `word.level`, which is often null
-- [VB4-018](#vb4-018) Train `mistakeCollector` can go out of range after a subset pick
 
 ### Blocked
 
@@ -42,6 +40,8 @@ Crash investigation board for Vocabulary Builder 4.7. Each finding from the Pixe
 - [VB4-014](#vb4-014) Train finished `parseInt` and null favorite fields
 - [VB4-015](#vb4-015) Audio temp file can stay null
 - [VB4-016](#vb4-016) Practice timer keeps running after the activity is gone
+- [VB4-017](#vb4-017) Re-favorite uses `word.level`, which is often null
+- [VB4-018](#vb4-018) Train `mistakeCollector` can go out of range after a subset pick
 - [VB4-020](#vb4-020) Home launch with pronunciation arrays
 - [VB4-021](#vb4-021) Words, Learned, Favorite, Profile, Settings screens
 - [VB4-022](#vb4-022) Spanish train with 3 words per session
@@ -86,50 +86,6 @@ Settings → Google sign-in on an account whose Firebase node has a missing, non
 
 ---
 
-### VB4-017
-
-**Re-favorite uses `word.level`, which is often null**
-
-| Field | Value |
-|---|---|
-| Status | Open |
-| Priority | P3 |
-| Type | Crash risk |
-| Device result | Favorite/unfavorite from the Favorite list held |
-
-**What happens**  
-The re-favorite branch calls `word.level.equalsIgnoreCase(...)`. Data-source words store the exam type in `vocabularyType`; `level` is often null.
-
-**Reproduce**  
-Favorite → tap favorite to remove → if the re-favorite branch runs with `level == null`, crash.
-
-**Files**  
-- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/adapters/FavoriteRecyclerViewAdapter.java`
-
----
-
-### VB4-018
-
-**Train `mistakeCollector` can go out of range after a subset pick**
-
-| Field | Value |
-|---|---|
-| Status | Open |
-| Priority | P3 |
-| Type | Crash risk |
-| Device result | Full 3-word selection held when enough unlearned words remained |
-
-**What happens**  
-After the vocab dialog, `FIVE_WORD_SIZE` is updated after the first `quizWords()`. A wrong answer writes `mistakeCollector[quizCycle]`. If `quizCycle` ever exceeds the original collector length, that is an `ArrayIndexOutOfBoundsException`.
-
-**Reproduce**  
-Uncheck some words in the vocab dialog, then answer wrong.
-
-**Files**  
-- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/train/NewTrain.java`
-
----
-
 ## Blocked tickets
 
 ### VB4-019
@@ -159,6 +115,57 @@ A clean last-answer pass now reaches Train finished, but Back after the last cor
 ---
 
 ## Done tickets
+
+### VB4-018
+
+**Train `mistakeCollector` can go out of range after a subset pick**
+
+| Field | Value |
+|---|---|
+| Status | Done |
+| Priority | P3 |
+| Type | Crash risk |
+| Device result | Fixed and retested on Pixel 4 |
+
+**What happens**  
+After the vocab dialog, `FIVE_WORD_SIZE` is updated after the first `quizWords()`. A wrong answer writes `mistakeCollector[quizCycle]`. If `quizCycle` ever exceeds the original collector length, that is an `ArrayIndexOutOfBoundsException`.
+
+**Fix**  
+Done now applies the checked subset first: `FIVE_WORD_SIZE` is set and `mistakeCollector` is rebuilt to the selected size before `quizWords()`. A wrong answer writes the collector only when `quizCycle` is inside that array. Finish saves the most-mistaken word from the tested subset, then restores the original session list for the learned and just-learned updates.
+
+**Retest**  
+On Pixel 4 with the 01:31 build: a Beginner train with one vocab-dialog word unchecked answered one question wrong and finished with no crash. A full 3-word selection also finished after one miss. Logcat had no crash. `dumpsys activity lastanr` still showed the earlier 1:09:44 AM leftover from the VB4-017 crash dialog.
+
+**Files**  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/train/NewTrain.java`  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/viewmodel/NewTrainViewModel.java`
+
+---
+
+### VB4-017
+
+**Re-favorite uses `word.level`, which is often null**
+
+| Field | Value |
+|---|---|
+| Status | Done |
+| Priority | P3 |
+| Type | Crash risk |
+| Device result | Fixed and retested on Pixel 4 |
+
+**What happens**  
+The re-favorite branch calls `word.level.equalsIgnoreCase(...)`. Data-source words store the exam type in `vocabularyType`; `level` is often null.
+
+**Fix**  
+Favorite re-favorite now uses `word.vocabularyType`, matching unfavorite and the Words adapter. After the async Favorite load, the adapter also rebuilds `isFav` to match the loaded list, and unfavorite skips `isFav.remove` when that flag list is short. Without that sync, removing the last favorite threw `IndexOutOfBoundsException`.
+
+**Retest**  
+On Pixel 4 with the 01:16 build: a Words item was favorited, Favorite showed that card, and unfavorite removed it with no crash. Reopening Favorite stayed empty, favorites in SQLite were 0, and logcat had no crash.
+
+**Files**  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/adapters/FavoriteRecyclerViewAdapter.java`
+
+---
 
 ### VB4-016
 

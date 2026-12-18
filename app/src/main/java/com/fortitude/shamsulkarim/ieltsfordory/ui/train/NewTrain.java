@@ -451,13 +451,18 @@ public class NewTrain extends AppCompatActivity
         if (viewModel.totalCycle == (viewModel.FIVE_WORD_SIZE * viewModel.repeatPerSession)) {
 
             int pos = viewModel.getMostMistakenWord(viewModel.mistakeCollector);
+            Word mistakenWord = null;
+            if (pos >= 0 && pos < viewModel.fiveWords.size()) {
+                mistakenWord = viewModel.fiveWords.get(pos);
+            }
+            viewModel.saveMostMistakenWord(pos);
+
             viewModel.fiveWords.clear();
             viewModel.fiveWords.addAll(viewModel.fiveWordsCopy);
             viewModel.updateLearnedDatabase();
-            viewModel.updateJustlearnedDatabase(pos);
+            viewModel.updateJustlearnedDatabase(indexOfWord(viewModel.fiveWords, mistakenWord));
 
             viewModel.saveProgress();
-            viewModel.saveMostMistakenWord(pos);
 
             handler.postDelayed(new Runnable() {
                 @Override
@@ -525,7 +530,7 @@ public class NewTrain extends AppCompatActivity
 
                 quizSoundPlayer.play(this, R.raw.incorrect, viewModel.soundState);
 
-                viewModel.mistakeCollector[viewModel.quizCycle] = viewModel.mistakeCollector[viewModel.quizCycle] + 1;
+                viewModel.recordMistake(viewModel.quizCycle);
 
                 wrongAnswerAnimation();
 
@@ -635,6 +640,22 @@ public class NewTrain extends AppCompatActivity
 
     }
 
+    private int indexOfWord(ArrayList<Word> words, Word target) {
+        if (target == null) {
+            return -1;
+        }
+        for (int i = 0; i < words.size(); i++) {
+            Word word = words.get(i);
+            if (word == target) {
+                return i;
+            }
+            if (word != null && target.getWord() != null && target.getWord().equals(word.getWord())) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
     private void whichVocabularyToTest(View v) {
 
         final View view = v;
@@ -670,6 +691,7 @@ public class NewTrain extends AppCompatActivity
 
             if (!viewModel.fiveWords.isEmpty()) {
 
+                viewModel.applySelectedQuizSize();
                 binding.progress1.setMax(
                         userSelectedWords.size() + (viewModel.fiveWords.size() * viewModel.repeatPerSession));
                 binding.trainWord.setText(viewModel.fiveWords.get(viewModel.quizCycle).getWord());
@@ -677,6 +699,7 @@ public class NewTrain extends AppCompatActivity
             } else {
 
                 viewModel.fiveWords.addAll(userSelectedWords);
+                viewModel.FIVE_WORD_SIZE = viewModel.fiveWords.size();
                 viewModel.updateJustlearnedDatabase(-1);
                 viewModel.updateLearnedDatabase();
 
@@ -690,8 +713,6 @@ public class NewTrain extends AppCompatActivity
                     NewTrain.this.finish();
                 }, 200L);
             }
-
-            viewModel.FIVE_WORD_SIZE = viewModel.fiveWords.size();
 
             dialog.dismiss();
         });

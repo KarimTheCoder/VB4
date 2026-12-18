@@ -106,11 +106,27 @@ public class NewTrainViewModel extends AndroidViewModel {
         sp.edit().putInt("fiveWordSize", fiveWords.size()).apply();
         FIVE_WORD_SIZE = fiveWords.size();
 
-        mistakeCollector = new int[fiveWords.size()];
-        Arrays.fill(mistakeCollector, 0);
+        rebuildMistakeCollector();
 
         levelWords.clear();
         levelWords.addAll(repository.getAllLevelWords(level));
+    }
+
+    public void applySelectedQuizSize() {
+        FIVE_WORD_SIZE = fiveWords.size();
+        rebuildMistakeCollector();
+    }
+
+    public void recordMistake(int quizCycle) {
+        if (mistakeCollector == null || quizCycle < 0 || quizCycle >= mistakeCollector.length) {
+            return;
+        }
+        mistakeCollector[quizCycle]++;
+    }
+
+    private void rebuildMistakeCollector() {
+        mistakeCollector = new int[fiveWords.size()];
+        Arrays.fill(mistakeCollector, 0);
     }
 
     public void getQuestionWords() {
