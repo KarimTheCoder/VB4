@@ -88,17 +88,16 @@ public class FavoriteRecyclerViewAdapter extends RecyclerView.Adapter<FavoriteRe
 
 
     private void addFav(){
-
+        isFav.clear();
         for(int i = 0; i < words.size(); i++){
-
             isFav.add(true);
-
-
-
         }
+    }
 
-
-
+    private void syncFavFlags(){
+        if (isFav.size() != words.size()) {
+            addFav();
+        }
     }
 
 
@@ -114,7 +113,7 @@ public class FavoriteRecyclerViewAdapter extends RecyclerView.Adapter<FavoriteRe
 
     public void onBindViewHolder(@NotNull WordViewHolder holder, int position) {
 
-
+        syncFavFlags();
         Word word = words.get(position);
         holder.favorite.setIconResource(R.drawable.ic_favorite_icon_active);
 
@@ -314,28 +313,30 @@ public class FavoriteRecyclerViewAdapter extends RecyclerView.Adapter<FavoriteRe
                     sp.edit().putInt("favoriteCountProfile",favoriteCount).apply();
 
 
-                    isFav.set(position,true);
+                    if (position < isFav.size()) {
+                        isFav.set(position,true);
+                    }
                     favorite.setIconResource(R.drawable.ic_favorite_icon_active);
                     favorite.setTag(null);
 
-                    if(word.level.equalsIgnoreCase("IELTS")){
+                    if(word.vocabularyType.equalsIgnoreCase("IELTS")){
 
                         repository.updateIELTSFavoriteState(word.position+"","True");
 
                     }
 
-                    if(word.level.equalsIgnoreCase("TOEFL")){
+                    if(word.vocabularyType.equalsIgnoreCase("TOEFL")){
                         repository.updateTOEFLFavoriteState(word.position+"","True");
 
                     }
 
-                    if(word.level.equalsIgnoreCase("SAT")){
+                    if(word.vocabularyType.equalsIgnoreCase("SAT")){
                         repository.updateSATFavoriteState(word.position+"","True");
 
 
 
                     }
-                    if(word.level.equalsIgnoreCase("GRE")){
+                    if(word.vocabularyType.equalsIgnoreCase("GRE")){
 
                         repository.updateGREFavoriteState(word.position+"","True");
 
@@ -346,7 +347,9 @@ public class FavoriteRecyclerViewAdapter extends RecyclerView.Adapter<FavoriteRe
 
 
                 words.remove(position);
-                isFav.remove(position);
+                if (position < isFav.size()) {
+                    isFav.remove(position);
+                }
                 notifyItemRemoved(position);}
         }
 
