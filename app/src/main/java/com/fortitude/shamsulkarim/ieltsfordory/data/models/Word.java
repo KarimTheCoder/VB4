@@ -11,7 +11,11 @@ public class Word {
 
     public String getWordSL() {
 
-        return  wordSL;
+        if (wordSL == null) {
+            return "";
+        } else {
+            return wordSL;
+        }
 
     }
 

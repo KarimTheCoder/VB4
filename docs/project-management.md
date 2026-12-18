@@ -10,14 +10,13 @@ Crash investigation board for Vocabulary Builder 4.7. Each finding from the Pixe
 
 | Status | Count |
 |---|---|
-| Open | 12 |
+| Open | 11 |
 | In progress | 0 |
-| Done | 23 |
+| Done | 24 |
 | Blocked | 1 |
 
 ### Open
 
-- [VB4-007](#vb4-007) Spanish path can NPE on null `wordSL`
 - [VB4-008](#vb4-008) Unfavorite uses adapter position after `remove`
 - [VB4-009](#vb4-009) Word adapters click with `NO_POSITION`
 - [VB4-010](#vb4-010) Sign-in sync can crash on dirty Firebase data
@@ -42,6 +41,7 @@ Crash investigation board for Vocabulary Builder 4.7. Each finding from the Pixe
 - [VB4-004](#vb4-004) `MediaPlayer.create()` can return null, then `.start()`
 - [VB4-005](#vb4-005) Delayed handlers can run after Train/Practice is destroyed
 - [VB4-006](#vb4-006) Short SQLite load can index past learned/favorite state
+- [VB4-007](#vb4-007) Spanish path can NPE on null `wordSL`
 - [VB4-020](#vb4-020) Home launch with pronunciation arrays
 - [VB4-021](#vb4-021) Words, Learned, Favorite, Profile, Settings screens
 - [VB4-022](#vb4-022) Spanish train with 3 words per session
@@ -63,31 +63,6 @@ Crash investigation board for Vocabulary Builder 4.7. Each finding from the Pixe
 ---
 
 ## Open tickets
-
-### VB4-007
-
-**Spanish path can NPE on null `wordSL`**
-
-| Field | Value |
-|---|---|
-| Status | Open |
-| Priority | P2 |
-| Type | Crash risk |
-| Device result | Spanish train held when words came from data sources |
-
-**What happens**  
-`Word.getWordSL()` returns the raw field. Some constructors never call `setWordSL()`. Practice and the train quiz header do not catch NPE. `NewTrainRecyclerView` always calls `getWordSL().length()`.
-
-**Reproduce**  
-Turn Spanish on, then open a flow that builds `Word` without second-language fields, such as Train finished.
-
-**Files**  
-- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/data/models/Word.java`  
-- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/practice/Practice.java`  
-- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/train/NewTrain.java`  
-- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/adapters/NewTrainRecyclerView.java`
-
----
 
 ### VB4-008
 
@@ -372,6 +347,31 @@ A clean last-answer pass now reaches Train finished, but Back after the last cor
 ---
 
 ## Done tickets
+
+### VB4-007
+
+**Spanish path can NPE on null `wordSL`**
+
+| Field | Value |
+|---|---|
+| Status | Done |
+| Priority | P2 |
+| Type | Crash risk |
+| Device result | Fixed and retested on Pixel 4 |
+
+**What happens**  
+`Word.getWordSL()` returns the raw field. Some constructors never call `setWordSL()`. Practice and the train quiz header do not catch NPE. `NewTrainRecyclerView` always calls `getWordSL().length()`.
+
+**Fix**  
+`Word.getWordSL()` now returns `""` when `wordSL` is null, so Spanish Train, Practice, and definition-card binds can call `.length()` safely.
+
+**Retest**  
+On Pixel 4 with Spanish on: Beginner train cards showed Abroad / En el extranjero, Cuisine / Gastronomía, and Ingredient / Ingrediente. The 3-word session reached Train finished with “3 new words learned!” Learned Beginner practice showed Defense / Defensa, a wrong answer opened the definition card with Protección contra daños, and Back → OK returned Home. Logcat had no crash. Learned IDs were restored to 1–6 and 258–260.
+
+**Files**  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/data/models/Word.java`
+
+---
 
 ### VB4-006
 
