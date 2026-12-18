@@ -10,15 +10,14 @@ Crash investigation board for Vocabulary Builder 4.7. Each finding from the Pixe
 
 | Status | Count |
 |---|---|
-| Open | 5 |
+| Open | 4 |
 | In progress | 0 |
-| Done | 30 |
+| Done | 31 |
 | Blocked | 1 |
 
 ### Open
 
 - [VB4-010](#vb4-010) Sign-in sync can crash on dirty Firebase data
-- [VB4-015](#vb4-015) Audio temp file can stay null
 - [VB4-016](#vb4-016) Practice timer keeps running after the activity is gone
 - [VB4-017](#vb4-017) Re-favorite uses `word.level`, which is often null
 - [VB4-018](#vb4-018) Train `mistakeCollector` can go out of range after a subset pick
@@ -42,6 +41,7 @@ Crash investigation board for Vocabulary Builder 4.7. Each finding from the Pixe
 - [VB4-012](#vb4-012) `MediaPlayer.prepare()` on the main thread
 - [VB4-013](#vb4-013) Full vocabulary load on the main thread
 - [VB4-014](#vb4-014) Train finished `parseInt` and null favorite fields
+- [VB4-015](#vb4-015) Audio temp file can stay null
 - [VB4-020](#vb4-020) Home launch with pronunciation arrays
 - [VB4-021](#vb4-021) Words, Learned, Favorite, Profile, Settings screens
 - [VB4-022](#vb4-022) Spanish train with 3 words per session
@@ -83,30 +83,6 @@ Settings → Google sign-in on an account whose Firebase node has a missing, non
 
 **Files**  
 - `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/utility/signin/SignInAndSync.java`
-
----
-
-### VB4-015
-
-**Audio temp file can stay null**
-
-| Field | Value |
-|---|---|
-| Status | Open |
-| Priority | P3 |
-| Type | Crash risk |
-| Device result | Not tested with a full disk |
-
-**What happens**  
-`File.createTempFile` failure is swallowed, `localFile` stays null, and Firebase `getFile(localFile)` NPEs.
-
-**Reproduce**  
-Fill device storage, then open a train card or tap speaker on Words/Favorite.
-
-**Files**  
-- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/adapters/NewTrainRecyclerView.java`  
-- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/adapters/WordRecyclerViewAdapter.java`  
-- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/adapters/FavoriteRecyclerViewAdapter.java`
 
 ---
 
@@ -205,6 +181,33 @@ A clean last-answer pass now reaches Train finished, but Back after the last cor
 ---
 
 ## Done tickets
+
+### VB4-015
+
+**Audio temp file can stay null**
+
+| Field | Value |
+|---|---|
+| Status | Done |
+| Priority | P3 |
+| Type | Crash risk |
+| Device result | Fixed and retested on Pixel 4 |
+
+**What happens**  
+`File.createTempFile` failure is swallowed, `localFile` stays null, and Firebase `getFile(localFile)` NPEs.
+
+**Fix**  
+Words, Learned, Favorite, and train-card pronunciation downloads now go through `FirebaseAudioRepository`. If the temp file cannot be created, the repository reports the error and the speaker is re-enabled. Train header playback was already on that path.
+
+**Retest**  
+On Pixel 4 with the 00:30 build: the Beginner train-card speaker, Words speaker, Learned Beginner speaker, and Favorite speaker all played pronunciation and re-enabled. Favorite was restored to empty. Logcat had no crash, and `dumpsys activity lastanr` stayed empty. Device storage was not filled.
+
+**Files**  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/adapters/NewTrainRecyclerView.java`  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/adapters/WordRecyclerViewAdapter.java`  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/adapters/FavoriteRecyclerViewAdapter.java`
+
+---
 
 ### VB4-014
 

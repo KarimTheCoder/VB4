@@ -18,21 +18,16 @@ import android.widget.TextView;
 
 import com.fortitude.shamsulkarim.ieltsfordory.R;
 import com.fortitude.shamsulkarim.ieltsfordory.data.models.Word;
+import com.fortitude.shamsulkarim.ieltsfordory.data.repository.AudioRepository;
+import com.fortitude.shamsulkarim.ieltsfordory.data.repository.FirebaseAudioRepository;
 import com.fortitude.shamsulkarim.ieltsfordory.data.repository.VocabularyRepository;
 import com.fortitude.shamsulkarim.ieltsfordory.utility.PronunciationPlayer;
 import com.fortitude.shamsulkarim.ieltsfordory.utility.connectivity.ConnectivityHelper;
 import com.github.ybq.android.spinkit.sprite.Sprite;
 import com.github.ybq.android.spinkit.style.Wave;
-import com.google.android.gms.tasks.OnCompleteListener;
-import com.google.android.gms.tasks.OnSuccessListener;
-import com.google.android.gms.tasks.Task;
 import com.google.android.material.button.MaterialButton;
-import com.google.firebase.storage.FileDownloadTask;
-import com.google.firebase.storage.FirebaseStorage;
-import com.google.firebase.storage.StorageReference;
 import org.jetbrains.annotations.NotNull;
 import java.io.File;
-import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Objects;
 
@@ -52,10 +47,9 @@ public class WordRecyclerViewAdapter extends RecyclerView.Adapter<RecyclerView.V
     private  int favoriteLevel;
 
     public String audioPath= null;
-    public File localFile = null;
-    private  FirebaseStorage storage;
     private VocabularyRepository repository;
     private WordAdapterCallback wordAdapterCallback;
+    private final AudioRepository audioRepository = new FirebaseAudioRepository();
     private final PronunciationPlayer pronunciationPlayer = new PronunciationPlayer();
 
     public WordRecyclerViewAdapter(Context context, ArrayList<Object> words, WordAdapterCallback wordAdapterCallback) {
@@ -80,7 +74,6 @@ public class WordRecyclerViewAdapter extends RecyclerView.Adapter<RecyclerView.V
             Log.e("WordAdapter init",e.getMessage());
         }
 
-        storage = FirebaseStorage.getInstance();
         sp = context.getSharedPreferences("com.example.shamsulkarim.vocabulary", Context.MODE_PRIVATE);
         favoriteLevel = sp.getInt("prevWordSelection",0);
 
@@ -410,37 +403,23 @@ public class WordRecyclerViewAdapter extends RecyclerView.Adapter<RecyclerView.V
 
             progressBar.setVisibility(View.VISIBLE);
 
-            wordName = wordName.toLowerCase();
-            StorageReference gsReference = storage.getReferenceFromUrl("gs://fir-userauthentication-f751c.appspot.com/audio/" + wordName + ".mp3");
-
-            try{
-                localFile = File.createTempFile("Audio","mp3");
-            }catch (IOException e){
-                e.printStackTrace();
-            }
-
-            gsReference.getFile(localFile).addOnSuccessListener(new OnSuccessListener<FileDownloadTask.TaskSnapshot>() {
-
-
+            audioRepository.downloadAudio(wordName, new AudioRepository.Callback() {
                 @Override
-                public void onSuccess(FileDownloadTask.TaskSnapshot taskSnapshot) {
-                    //Toast.makeText(context , localFile.getAbsolutePath(),Toast.LENGTH_SHORT).show();
-                    audioPath = localFile.getAbsolutePath();
+                public void onAudioReady(File audioFile) {
+                    audioPath = audioFile.getAbsolutePath();
                     pronunciationPlayer.play(
                             audioPath,
                             () -> speaker.setEnabled(false),
                             () -> speaker.setEnabled(true));
-
-
-
-                }
-            }).addOnCompleteListener(new OnCompleteListener<FileDownloadTask.TaskSnapshot>() {
-                @Override
-                public void onComplete(@NonNull Task<FileDownloadTask.TaskSnapshot> task) {
-                 //   Toast.makeText(context,"Completed",Toast.LENGTH_LONG).show();
                     speaker.setEnabled(true);
                     progressBar.setVisibility(View.INVISIBLE);
+                }
 
+                @Override
+                public void onError(Exception e) {
+                    e.printStackTrace();
+                    speaker.setEnabled(true);
+                    progressBar.setVisibility(View.INVISIBLE);
                 }
             });
 
