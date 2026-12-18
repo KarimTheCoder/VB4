@@ -40,6 +40,7 @@ public class PracticeViewModel extends AndroidViewModel {
     private int favoriteWrongs, totalCorrects;
 
     private Timer timer;
+    private boolean cleared;
 
     public PracticeViewModel(@NonNull Application application) {
         super(application);
@@ -158,11 +159,16 @@ public class PracticeViewModel extends AndroidViewModel {
 
     private void startTimer() {
         updateState(s -> s.isTimerRunning = true);
+        cancelTimer();
         timer = new Timer();
         timer.scheduleAtFixedRate(new TimerTask() {
             @Override
             public void run() {
                 new Handler(Looper.getMainLooper()).post(() -> {
+                    if (cleared || timer == null) {
+                        return;
+                    }
+
                     PracticeUiState current = _uiState.getValue();
                     if (current == null)
                         return;
@@ -174,13 +180,27 @@ public class PracticeViewModel extends AndroidViewModel {
                             s.alreadyclicked = true;
                             s.isTimerRunning = false;
                         });
-                        timer.cancel();
+                        cancelTimer();
                     } else {
                         updateState(s -> s.progressCount = newProgress);
                     }
                 });
             }
         }, 1000, 1000);
+    }
+
+    private void cancelTimer() {
+        if (timer != null) {
+            timer.cancel();
+            timer = null;
+        }
+    }
+
+    @Override
+    protected void onCleared() {
+        cleared = true;
+        cancelTimer();
+        super.onCleared();
     }
 
     public void onAnswerSelected(int cardIndex) {

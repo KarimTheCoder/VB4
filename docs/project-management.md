@@ -4,21 +4,20 @@ Crash investigation board for Vocabulary Builder 4.7. Each finding from the Pixe
 
 **Device:** Pixel 4 (`flame`), Android 13  
 **Build tested:** `com.fortitude.apps.vocabularybuilder` 4.7 (67), free debug  
-**Last updated:** 2026-12-18
+**Last updated:** 2026-12-19
 
 ## Board
 
 | Status | Count |
 |---|---|
-| Open | 4 |
+| Open | 3 |
 | In progress | 0 |
-| Done | 31 |
+| Done | 32 |
 | Blocked | 1 |
 
 ### Open
 
 - [VB4-010](#vb4-010) Sign-in sync can crash on dirty Firebase data
-- [VB4-016](#vb4-016) Practice timer keeps running after the activity is gone
 - [VB4-017](#vb4-017) Re-favorite uses `word.level`, which is often null
 - [VB4-018](#vb4-018) Train `mistakeCollector` can go out of range after a subset pick
 
@@ -42,6 +41,7 @@ Crash investigation board for Vocabulary Builder 4.7. Each finding from the Pixe
 - [VB4-013](#vb4-013) Full vocabulary load on the main thread
 - [VB4-014](#vb4-014) Train finished `parseInt` and null favorite fields
 - [VB4-015](#vb4-015) Audio temp file can stay null
+- [VB4-016](#vb4-016) Practice timer keeps running after the activity is gone
 - [VB4-020](#vb4-020) Home launch with pronunciation arrays
 - [VB4-021](#vb4-021) Words, Learned, Favorite, Profile, Settings screens
 - [VB4-022](#vb4-022) Spanish train with 3 words per session
@@ -83,28 +83,6 @@ Settings → Google sign-in on an account whose Firebase node has a missing, non
 
 **Files**  
 - `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/utility/signin/SignInAndSync.java`
-
----
-
-### VB4-016
-
-**Practice timer keeps running after the activity is gone**
-
-| Field | Value |
-|---|---|
-| Status | Open |
-| Priority | P3 |
-| Type | Lifecycle |
-| Device result | Leave mid-practice held |
-
-**What happens**  
-`PracticeViewModel` starts a `Timer` that is never cancelled in `onCleared()`. Combined with Practice’s 200 ms finish handler, leaving right after the last answer is the risky window.
-
-**Reproduce**  
-Start Practice, tap Next, then leave immediately. Watch logcat for timer callbacks.
-
-**Files**  
-- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/practice/PracticeViewModel.java`
 
 ---
 
@@ -181,6 +159,31 @@ A clean last-answer pass now reaches Train finished, but Back after the last cor
 ---
 
 ## Done tickets
+
+### VB4-016
+
+**Practice timer keeps running after the activity is gone**
+
+| Field | Value |
+|---|---|
+| Status | Done |
+| Priority | P3 |
+| Type | Lifecycle |
+| Device result | Fixed and retested on Pixel 4 |
+
+**What happens**  
+`PracticeViewModel` starts a `Timer` that is never cancelled in `onCleared()`. Combined with Practice’s 200 ms finish handler, leaving right after the last answer is the risky window.
+
+**Fix**  
+`PracticeViewModel` now cancels the Timer in `onCleared()`. Posted ticks return if the ViewModel is cleared or the Timer is already gone. Practice’s 200 ms finish handler stays on the VB4-005 path. The last-answer Back race stays VB4-019.
+
+**Retest**  
+On Pixel 4 with the 00:44 build: Beginner learned Practice opened on the quiz. After a miss, Next returned to the quiz, Back → OK returned Home, and a full Practice session reached Practice finished. Logcat had no crash, and `dumpsys activity lastanr` stayed empty. The 5-second show-word Next progress did not appear on this learned Practice path.
+
+**Files**  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/practice/PracticeViewModel.java`
+
+---
 
 ### VB4-015
 
