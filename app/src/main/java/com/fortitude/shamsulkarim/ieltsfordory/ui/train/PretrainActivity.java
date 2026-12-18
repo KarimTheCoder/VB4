@@ -40,7 +40,6 @@ public class PretrainActivity extends AppCompatActivity {
         initUIElement();
         setActivityTitle();
         checkSpanishState();
-        checkTooEasyState();
     }
 
     private void setActivityTitle() {
@@ -79,12 +78,6 @@ public class PretrainActivity extends AppCompatActivity {
                 } else {
                     prefs.setSecondLanguage("spanish");
                 }
-            }
-        });
-
-        binding.tooEasySwitch.setOnCheckedChangeListener((view, isChecked) -> {
-            if (view == binding.tooEasySwitch) {
-                changeEasyWord(isChecked);
             }
         });
 
@@ -137,22 +130,6 @@ public class PretrainActivity extends AppCompatActivity {
         boolean spanishSwitchState;
         spanishSwitchState = secondLang.equalsIgnoreCase("spanish");
         binding.spanishSwitch.setChecked(spanishSwitchState);
-    }
-
-    private void checkTooEasyState() {
-        boolean ieltsState = prefs.isIELTSActive();
-        boolean toeflState = prefs.isTOEFLActive();
-        binding.tooEasySwitch.setChecked(!ieltsState && !toeflState);
-    }
-
-    private void changeEasyWord(boolean switchState) {
-        if (switchState) {
-            prefs.setIELTSActive(false);
-            prefs.setTOEFLActive(false);
-        } else {
-            prefs.setIELTSActive(true);
-            prefs.setTOEFLActive(true);
-        }
     }
 
     @Override

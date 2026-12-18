@@ -75,24 +75,18 @@ public class HomeFragment extends Fragment {
     }
 
     private void setAdvanceProgress() {
-        int learned;
-        int percentage;
         int totalAdvCount = repository.getTotalAdvanceCount();
-
-        learned = repository.getAdvanceLearnedCount();
-        percentage = (learned * 100) / totalAdvCount;
+        int learned = repository.getAdvanceLearnedCount();
+        int percentage = percentageOf(learned, totalAdvCount);
 
         binding.advancePie.setMaxPercentage(100);
         binding.advancePie.setPercentage(percentage);
     }
 
     private void setIntermediateProgress() {
-        int percentage;
-        int learned;
         int totalInterCount = repository.getTotalIntermediateCount();
-
-        learned = repository.getIntermediateLearnedCount();
-        percentage = (learned * 100) / totalInterCount;
+        int learned = repository.getIntermediateLearnedCount();
+        int percentage = percentageOf(learned, totalInterCount);
 
         binding.intermediatePie.setMaxPercentage(100);
         binding.intermediatePie.setPercentage(percentage);
@@ -101,10 +95,17 @@ public class HomeFragment extends Fragment {
     private void setBeginnerProgress() {
         int totalBeginnerCount = repository.getTotalBeginnerCount();
         int learned = repository.getBeginnerLearnedCount();
-        int percentage = (learned * 100) / totalBeginnerCount;
+        int percentage = percentageOf(learned, totalBeginnerCount);
 
         binding.profilePieView.setMaxPercentage(100);
         binding.profilePieView.setPercentage(percentage);
+    }
+
+    private int percentageOf(int learned, int total) {
+        if (total <= 0) {
+            return 0;
+        }
+        return (learned * 100) / total;
     }
 
     @Override

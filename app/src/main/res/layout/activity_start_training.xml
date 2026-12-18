@@ -212,48 +212,6 @@
 
             </androidx.cardview.widget.CardView>
 
-            <androidx.cardview.widget.CardView
-                android:id="@+id/too_easy_card"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/keyline_6"
-                app:cardBackgroundColor="@color/card_background_color"
-                android:layout_marginEnd="@dimen/keyline_6"
-                app:cardCornerRadius="20dp"
-                app:cardElevation="0dp"
-                app:layout_constraintTop_toBottomOf="@id/translation_card">
-
-                <androidx.constraintlayout.widget.ConstraintLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content">
-
-                    <TextView
-                        style="@style/third_word_text_style"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="@dimen/keyline_4"
-                        android:text="@string/too_easy"
-                        android:textSize="12sp"
-                        app:layout_constraintBottom_toBottomOf="parent"
-                        app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintTop_toTopOf="parent" />
-
-                    <com.suke.widget.SwitchButton
-                        android:id="@+id/too_easy_switch"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/keyline_4"
-                        android:layout_marginEnd="@dimen/keyline_4"
-                        style="@style/primary_switchStyle"
-                        android:layout_marginBottom="@dimen/keyline_4"
-                        app:layout_constraintBottom_toBottomOf="parent"
-                        app:layout_constraintEnd_toEndOf="parent"
-                        app:layout_constraintTop_toTopOf="parent" />
-
-                </androidx.constraintlayout.widget.ConstraintLayout>
-
-            </androidx.cardview.widget.CardView>
-
             <TextView
                 android:id="@+id/progress_count_textview"
                 android:layout_width="wrap_content"
@@ -264,8 +222,8 @@
                 android:text="@string/pretrain_progress_text"
                 android:textAllCaps="true"
                 android:textColor="@color/primary_text_color"
-                app:layout_constraintStart_toStartOf="@+id/too_easy_card"
-                app:layout_constraintTop_toBottomOf="@+id/too_easy_card" />
+                app:layout_constraintStart_toStartOf="@+id/translation_card"
+                app:layout_constraintTop_toBottomOf="@+id/translation_card" />
 
             <com.akexorcist.roundcornerprogressbar.RoundCornerProgressBar
                 android:id="@+id/start_training_progress"

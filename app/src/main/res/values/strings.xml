@@ -28,7 +28,6 @@
     <string name="purchase_thank_you">Thank you for your purchase. Your contribution will help us create a better app :)</string>
     <string name="setting_image">This is a button to go to settings</string>
     <string name="do_you_speak_spanish">Speak Spanish? Turn on translation</string>
-    <string name="too_easy">Too easy? Turn toggle off</string>
     <string name="word_learned">%1$d words learned</string>
     <string name="sign_in">Sign in</string>
     <string name="pretrain_progress_text">PROGRESS %1$d/%2$d</string>

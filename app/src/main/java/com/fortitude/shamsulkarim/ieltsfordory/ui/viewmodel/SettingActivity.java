@@ -158,6 +158,7 @@ public class SettingActivity extends AppCompatActivity implements SignInAndSyncC
                 applySnapshot(((SettingsUiState.SettingsLoaded) state).snapshot);
             } else if (state instanceof SettingsUiState.Error) {
                 Toast.makeText(this, ((SettingsUiState.Error) state).message, Toast.LENGTH_SHORT).show();
+                restoreVocabularyCheckboxes();
             } else if (state instanceof SettingsUiState.SignedIn) {
                 SettingsUiState.SignedIn s = (SettingsUiState.SignedIn) state;
                 updateSignInUI(s.name, s.email, true);
@@ -165,6 +166,13 @@ public class SettingActivity extends AppCompatActivity implements SignInAndSyncC
                 updateSignInUI(getString(R.string.doggo), getString(R.string.sign_in_description), false);
             }
         });
+    }
+
+    private void restoreVocabularyCheckboxes() {
+        binding.ieltsCheckbox.setChecked(prefs.isIELTSActive());
+        binding.toeflCheckbox.setChecked(prefs.isTOEFLActive());
+        binding.satCheckbox.setChecked(prefs.isSATActive());
+        binding.greCheckbox.setChecked(prefs.isGREActive());
     }
 
     private void applySnapshot(SettingsSnapshot s) {
