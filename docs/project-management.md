@@ -10,15 +10,14 @@ Crash investigation board for Vocabulary Builder 4.7. Each finding from the Pixe
 
 | Status | Count |
 |---|---|
-| Open | 7 |
+| Open | 6 |
 | In progress | 0 |
-| Done | 28 |
+| Done | 29 |
 | Blocked | 1 |
 
 ### Open
 
 - [VB4-010](#vb4-010) Sign-in sync can crash on dirty Firebase data
-- [VB4-013](#vb4-013) Full vocabulary load on the main thread
 - [VB4-014](#vb4-014) Train finished `parseInt` and null favorite fields
 - [VB4-015](#vb4-015) Audio temp file can stay null
 - [VB4-016](#vb4-016) Practice timer keeps running after the activity is gone
@@ -42,6 +41,7 @@ Crash investigation board for Vocabulary Builder 4.7. Each finding from the Pixe
 - [VB4-009](#vb4-009) Word adapters click with `NO_POSITION`
 - [VB4-011](#vb4-011) Fragment `binding = null` while scroll/search/picker still runs
 - [VB4-012](#vb4-012) `MediaPlayer.prepare()` on the main thread
+- [VB4-013](#vb4-013) Full vocabulary load on the main thread
 - [VB4-020](#vb4-020) Home launch with pronunciation arrays
 - [VB4-021](#vb4-021) Words, Learned, Favorite, Profile, Settings screens
 - [VB4-022](#vb4-022) Spanish train with 3 words per session
@@ -83,30 +83,6 @@ Settings → Google sign-in on an account whose Firebase node has a missing, non
 
 **Files**  
 - `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/utility/signin/SignInAndSync.java`
-
----
-
-### VB4-013
-
-**Full vocabulary load on the main thread**
-
-| Field | Value |
-|---|---|
-| Status | Open |
-| Priority | P2 |
-| Type | ANR risk |
-| Device result | Pixel 4 stayed responsive |
-
-**What happens**  
-Home, Words, Learned, Favorite, Pretrain, and launch DB checks query or merge full word lists on the main thread.
-
-**Reproduce**  
-Cold start after DB init, or open Words and switch Beginner/Intermediate/Advance quickly on a slower device.
-
-**Files**  
-- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/fragments/HomeFragment.java`  
-- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/data/repository/VocabularyRepository.java`  
-- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/data/utils/DatabaseChecker.java`
 
 ---
 
@@ -251,6 +227,41 @@ A clean last-answer pass now reaches Train finished, but Back after the last cor
 ---
 
 ## Done tickets
+
+### VB4-013
+
+**Full vocabulary load on the main thread**
+
+| Field | Value |
+|---|---|
+| Status | Done |
+| Priority | P2 |
+| Type | ANR risk |
+| Device result | Fixed and retested on Pixel 4 |
+
+**What happens**  
+Home, Words, Learned, Favorite, Pretrain, and launch DB checks query or merge full word lists on the main thread.
+
+**Fix**  
+Learned counts and launch table-size checks now use SQLite `COUNT` queries. Home, Words, Learned, Favorite, and Pretrain create the repository and load lists off the main thread, then apply results only if the screen is still alive and the request is still current. Train and Practice list loads are unchanged.
+
+**Retest**  
+On Pixel 4 with the 23:48 build: cold start reached Home with pies 5% / 0% / 2%, matching IELTS learned rows 6/110 beginner, 0 intermediate, and 3 advance. Pretrain Beginner showed `PROGRESS 6/110`. Words Beginner, Intermediate, and Advance settled on Defense, Hinder, and Unerringly after spinner switches. Learned Beginner and Advance showed the learned cards; Learned Intermediate showed the empty state. Favorite showed the empty-state message. Logcat had no ANR, and `dumpsys activity lastanr` stayed empty.
+
+**Files**  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/data/databases/IELTSWordDatabase.java`  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/data/databases/TOEFLWordDatabase.java`  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/data/databases/SATWordDatabase.java`  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/data/databases/GREWordDatabase.java`  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/data/repository/VocabularyRepository.java`  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/data/utils/DatabaseChecker.java`  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/fragments/HomeFragment.java`  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/fragments/AllWordsFragment.java`  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/fragments/LearnedFragment.java`  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/fragments/FavoriteFragment.java`  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/train/PretrainActivity.java`
+
+---
 
 ### VB4-012
 

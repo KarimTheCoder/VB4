@@ -1,7 +1,10 @@
 package com.fortitude.shamsulkarim.ieltsfordory.ui.fragments;
 
+import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -17,6 +20,9 @@ import com.fortitude.shamsulkarim.ieltsfordory.databinding.HomeFragmentBinding;
 import com.fortitude.shamsulkarim.ieltsfordory.ui.train.PretrainActivity;
 import com.fortitude.shamsulkarim.ieltsfordory.utility.StatusBarBlend;
 
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
 /**
  * Created by Shamsul Karim on 13-Dec-16.
  */
@@ -24,8 +30,9 @@ import com.fortitude.shamsulkarim.ieltsfordory.utility.StatusBarBlend;
 public class HomeFragment extends Fragment {
 
     private HomeFragmentBinding binding;
-    private VocabularyRepository repository;
     private AppPreferences prefs;
+    private final ExecutorService loader = Executors.newSingleThreadExecutor();
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
 
     @Nullable
     @Override
@@ -37,8 +44,6 @@ public class HomeFragment extends Fragment {
         prefs = AppPreferences.get(requireContext());
         StatusBarBlend.paint(requireActivity().getWindow(),
                 requireContext().getColor(R.color.primary_background_color));
-
-        repository = new VocabularyRepository(requireContext());
 
         if (!prefs.isHomeVisited()) {
             prefs.setHomeVisited(true);
@@ -69,36 +74,24 @@ public class HomeFragment extends Fragment {
     }
 
     private void setProgress() {
-        setBeginnerProgress();
-        setIntermediateProgress();
-        setAdvanceProgress();
-    }
-
-    private void setAdvanceProgress() {
-        int totalAdvCount = repository.getTotalAdvanceCount();
-        int learned = repository.getAdvanceLearnedCount();
-        int percentage = percentageOf(learned, totalAdvCount);
-
-        binding.advancePie.setMaxPercentage(100);
-        binding.advancePie.setPercentage(percentage);
-    }
-
-    private void setIntermediateProgress() {
-        int totalInterCount = repository.getTotalIntermediateCount();
-        int learned = repository.getIntermediateLearnedCount();
-        int percentage = percentageOf(learned, totalInterCount);
-
-        binding.intermediatePie.setMaxPercentage(100);
-        binding.intermediatePie.setPercentage(percentage);
-    }
-
-    private void setBeginnerProgress() {
-        int totalBeginnerCount = repository.getTotalBeginnerCount();
-        int learned = repository.getBeginnerLearnedCount();
-        int percentage = percentageOf(learned, totalBeginnerCount);
-
-        binding.profilePieView.setMaxPercentage(100);
-        binding.profilePieView.setPercentage(percentage);
+        Context appContext = requireContext().getApplicationContext();
+        loader.execute(() -> {
+            VocabularyRepository repository = new VocabularyRepository(appContext);
+            int beginner = percentageOf(repository.getBeginnerLearnedCount(), repository.getTotalBeginnerCount());
+            int intermediate = percentageOf(repository.getIntermediateLearnedCount(), repository.getTotalIntermediateCount());
+            int advance = percentageOf(repository.getAdvanceLearnedCount(), repository.getTotalAdvanceCount());
+            mainHandler.post(() -> {
+                if (binding == null) {
+                    return;
+                }
+                binding.profilePieView.setMaxPercentage(100);
+                binding.profilePieView.setPercentage(beginner);
+                binding.intermediatePie.setMaxPercentage(100);
+                binding.intermediatePie.setPercentage(intermediate);
+                binding.advancePie.setMaxPercentage(100);
+                binding.advancePie.setPercentage(advance);
+            });
+        });
     }
 
     private int percentageOf(int learned, int total) {
@@ -110,6 +103,8 @@ public class HomeFragment extends Fragment {
 
     @Override
     public void onDestroyView() {
+        loader.shutdownNow();
+        mainHandler.removeCallbacksAndMessages(null);
         super.onDestroyView();
         binding = null;
     }

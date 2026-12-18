@@ -87,6 +87,32 @@ public class TOEFLWordDatabase extends SQLiteOpenHelper{
         return db.rawQuery("select * from "+TABLE_NAME,null);
     }
 
+    public int countRows() {
+        SQLiteDatabase db = this.getReadableDatabase();
+        Cursor cursor = db.rawQuery("SELECT COUNT(*) FROM " + TABLE_NAME, null);
+        try {
+            return cursor.moveToFirst() ? cursor.getInt(0) : 0;
+        } finally {
+            cursor.close();
+        }
+    }
+
+    public int countLearned(int startId, int endId) {
+        if (startId > endId) {
+            return 0;
+        }
+        SQLiteDatabase db = this.getReadableDatabase();
+        Cursor cursor = db.rawQuery(
+                "SELECT COUNT(*) FROM " + TABLE_NAME
+                        + " WHERE ID >= ? AND ID <= ? AND LOWER(LEARNED) = 'true'",
+                new String[]{String.valueOf(startId), String.valueOf(endId)});
+        try {
+            return cursor.moveToFirst() ? cursor.getInt(0) : 0;
+        } finally {
+            cursor.close();
+        }
+    }
+
     public boolean updateBlacklist(String id, String blacklist){
         if (id == null || id.isEmpty()) throw new IllegalArgumentException("id required");
         SQLiteDatabase db = this.getWritableDatabase();

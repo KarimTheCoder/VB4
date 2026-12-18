@@ -5,29 +5,29 @@ import android.content.Context;
 import android.util.Log;
 
 import com.fortitude.shamsulkarim.ieltsfordory.R;
+import com.fortitude.shamsulkarim.ieltsfordory.data.databases.GREWordDatabase;
+import com.fortitude.shamsulkarim.ieltsfordory.data.databases.IELTSWordDatabase;
+import com.fortitude.shamsulkarim.ieltsfordory.data.databases.SATWordDatabase;
+import com.fortitude.shamsulkarim.ieltsfordory.data.databases.TOEFLWordDatabase;
 import com.fortitude.shamsulkarim.ieltsfordory.data.prefs.AppPreferences;
-import com.fortitude.shamsulkarim.ieltsfordory.data.source.GREDataSource;
-import com.fortitude.shamsulkarim.ieltsfordory.data.source.IELTSDataSource;
-import com.fortitude.shamsulkarim.ieltsfordory.data.source.SATDataSource;
-import com.fortitude.shamsulkarim.ieltsfordory.data.source.TOEFLDataSource;
 
 public class DatabaseChecker {
 
     public static final String TAG = DatabaseChecker.class.getSimpleName();
     private final Context context;
 
-    private IELTSDataSource ieltsDataSource;
-    private TOEFLDataSource toeflDataSource;
-    private SATDataSource satDataSource;
-    private GREDataSource greDataSource;
+    private final IELTSWordDatabase ieltsWordDatabase;
+    private final TOEFLWordDatabase toeflWordDatabase;
+    private final SATWordDatabase satWordDatabase;
+    private final GREWordDatabase greWordDatabase;
 
     public DatabaseChecker(Context context) {
 
         this.context = context;
-        ieltsDataSource = new IELTSDataSource(context);
-        toeflDataSource = new TOEFLDataSource(context);
-        satDataSource = new SATDataSource(context);
-        greDataSource = new GREDataSource(context);
+        ieltsWordDatabase = IELTSWordDatabase.getInstance(context);
+        toeflWordDatabase = TOEFLWordDatabase.getInstance(context);
+        satWordDatabase = SATWordDatabase.getInstance(context);
+        greWordDatabase = GREWordDatabase.getInstance(context);
 
 
         isDatabaseLoaded();
@@ -48,20 +48,20 @@ public class DatabaseChecker {
         boolean greLoaded = !greActive || isGRELDatabaseLoaded();
 
         Log.i(TAG, "ielts active=" + ieltsActive + " loaded=" + ieltsLoaded
-                + " size=" + ieltsDataSource.getIELTSDatabaseSize());
+                + " size=" + ieltsWordDatabase.countRows());
         Log.i(TAG, "toefl active=" + toeflActive + " loaded=" + toeflLoaded
-                + " size=" + toeflDataSource.getTOEFLDatabaseSize());
+                + " size=" + toeflWordDatabase.countRows());
         Log.i(TAG, "sat active=" + satActive + " loaded=" + satLoaded
-                + " size=" + satDataSource.getSATDatabaseSize());
+                + " size=" + satWordDatabase.countRows());
         Log.i(TAG, "gre active=" + greActive + " loaded=" + greLoaded
-                + " size=" + greDataSource.getGREDatabaseSize());
+                + " size=" + greWordDatabase.countRows());
 
         return ieltsLoaded && toeflLoaded && satLoaded && greLoaded;
     }
 
     public boolean isIELTSDatabaseLoaded() {
 
-        int wordsInDatabase = ieltsDataSource.getIELTSDatabaseSize();
+        int wordsInDatabase = ieltsWordDatabase.countRows();
         int wordsInArray = context.getResources().getStringArray(R.array.IELTS_words).length;
 
 
@@ -75,31 +75,31 @@ public class DatabaseChecker {
 
     public int getCurrentIELTSDatabaseSize() {
 
-        return ieltsDataSource.getIELTSDatabaseSize();
+        return ieltsWordDatabase.countRows();
 
     }
 
     public int getCurrentTOEFLDatabaseSize() {
 
-        return toeflDataSource.getTOEFLDatabaseSize();
+        return toeflWordDatabase.countRows();
 
     }
 
     public int getCurrentSAtDatabaseSize() {
 
-        return satDataSource.getSATDatabaseSize();
+        return satWordDatabase.countRows();
 
     }
 
     public int getCurrentGREDatabaseSize() {
 
-        return greDataSource.getGREDatabaseSize();
+        return greWordDatabase.countRows();
 
     }
 
     public boolean isTOEFLDatabaseLoaded() {
 
-        int wordsInDatabase = toeflDataSource.getTOEFLDatabaseSize();
+        int wordsInDatabase = toeflWordDatabase.countRows();
         int wordsInArray = context.getResources().getStringArray(R.array.TOEFL_words).length;
 
 
@@ -113,7 +113,7 @@ public class DatabaseChecker {
 
     public boolean isSATLDatabaseLoaded() {
 
-        int wordsInDatabase = satDataSource.getSATDatabaseSize();
+        int wordsInDatabase = satWordDatabase.countRows();
         int wordsInArray = context.getResources().getStringArray(R.array.SAT_words).length;
 
 
@@ -127,7 +127,7 @@ public class DatabaseChecker {
 
     public boolean isGRELDatabaseLoaded() {
 
-        int wordsInDatabase = greDataSource.getGREDatabaseSize();
+        int wordsInDatabase = greWordDatabase.countRows();
         int wordsInArray = context.getResources().getStringArray(R.array.GRE_words).length;
 
 

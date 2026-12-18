@@ -1,7 +1,10 @@
 package com.fortitude.shamsulkarim.ieltsfordory.ui.fragments;
 
+import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -30,6 +33,8 @@ import org.jetbrains.annotations.NotNull;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * A simple {@link Fragment} subclass.
@@ -47,6 +52,8 @@ public class FavoriteFragment extends Fragment
     private TtsController ttsController;
     private int lastRecyclerViewPosition;
     private RecyclerView.OnScrollListener scrollListener;
+    private final ExecutorService loader = Executors.newSingleThreadExecutor();
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
 
     @Nullable
     @Override
@@ -58,7 +65,6 @@ public class FavoriteFragment extends Fragment
         StatusBarBlend.paint(requireActivity().getWindow(), requireContext().getColor(R.color.colorPrimary));
         StatusBarBlend.extendUnderStatusBar(binding.favoriteToolbar);
 
-        repository = new VocabularyRepository(requireContext());
         ttsController = new TtsController(requireContext());
 
         binding.fabFavorite.setColorNormal(requireContext().getColor(R.color.colorPrimary));
@@ -73,17 +79,8 @@ public class FavoriteFragment extends Fragment
             activity.setSupportActionBar(binding.favoriteToolbar);
         }
 
-        addFavoriteWord();
-
-        int favoriteWordSize = words.size();
-
-        if (favoriteWordSize >= 1) {
-            binding.havenotlearned.setVisibility(View.INVISIBLE);
-            binding.noFavoriteImage.setVisibility(View.INVISIBLE);
-        } else {
-            binding.havenotlearned.setVisibility(View.VISIBLE);
-            binding.noFavoriteImage.setVisibility(View.VISIBLE);
-        }
+        binding.havenotlearned.setVisibility(View.INVISIBLE);
+        binding.noFavoriteImage.setVisibility(View.INVISIBLE);
 
         binding.recyclerViewFavoriteWords.setHasFixedSize(true);
         adapter = new FavoriteRecyclerViewAdapter(getContext(), words, this);
@@ -92,7 +89,8 @@ public class FavoriteFragment extends Fragment
         binding.recyclerViewFavoriteWords.setLayoutManager(layoutManager);
 
         lastRecyclerViewPosition = prefs.getFavoriteScrollPos();
-        binding.recyclerViewFavoriteWords.scrollToPosition(lastRecyclerViewPosition);
+        words.clear();
+        addFavoriteWord();
         scrollListener = new RecyclerView.OnScrollListener() {
 
             @Override
@@ -158,8 +156,28 @@ public class FavoriteFragment extends Fragment
     // ----------------------------------------------------------------------------------------------------
 
     public void addFavoriteWord() {
-        words.clear();
-        words.addAll(repository.getFavoriteWords());
+        Context appContext = requireContext().getApplicationContext();
+        loader.execute(() -> {
+            VocabularyRepository loadedRepository = new VocabularyRepository(appContext);
+            List<Word> loaded = loadedRepository.getFavoriteWords();
+            mainHandler.post(() -> {
+                if (binding == null || adapter == null) {
+                    return;
+                }
+                repository = loadedRepository;
+                words.clear();
+                words.addAll(loaded);
+                adapter.notifyDataSetChanged();
+                if (words.size() >= 1) {
+                    binding.havenotlearned.setVisibility(View.INVISIBLE);
+                    binding.noFavoriteImage.setVisibility(View.INVISIBLE);
+                } else {
+                    binding.havenotlearned.setVisibility(View.VISIBLE);
+                    binding.noFavoriteImage.setVisibility(View.VISIBLE);
+                }
+                binding.recyclerViewFavoriteWords.scrollToPosition(lastRecyclerViewPosition);
+            });
+        });
     }
 
     protected void fabAnimation(boolean isVisible) {
@@ -181,6 +199,8 @@ public class FavoriteFragment extends Fragment
             });
         }
         scrollListener = null;
+        loader.shutdownNow();
+        mainHandler.removeCallbacksAndMessages(null);
         super.onDestroyView();
         binding = null;
     }

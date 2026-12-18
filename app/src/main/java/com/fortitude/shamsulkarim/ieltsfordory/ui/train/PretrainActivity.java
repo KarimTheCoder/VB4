@@ -3,6 +3,8 @@ package com.fortitude.shamsulkarim.ieltsfordory.ui.train;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
@@ -18,11 +20,16 @@ import com.fortitude.shamsulkarim.ieltsfordory.data.repository.VocabularyReposit
 import com.fortitude.shamsulkarim.ieltsfordory.databinding.ActivityStartTrainingBinding;
 import com.fortitude.shamsulkarim.ieltsfordory.ui.viewmodel.SettingActivity;
 
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
 public class PretrainActivity extends AppCompatActivity {
 
     private VocabularyRepository repository;
     private AppPreferences prefs;
     private ActivityStartTrainingBinding binding;
+    private final ExecutorService loader = Executors.newSingleThreadExecutor();
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -32,7 +39,6 @@ public class PretrainActivity extends AppCompatActivity {
         binding = ActivityStartTrainingBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
-        repository = new VocabularyRepository(this);
         prefs = AppPreferences.get(this);
 
         initUIElement();
@@ -45,14 +51,40 @@ public class PretrainActivity extends AppCompatActivity {
 
         if (level.equalsIgnoreCase("beginner")) {
             binding.startTrainingLevelTextview.setText(getString(R.string.beginner));
-            setBeginnerLearnedwordsLengthTextView();
         } else if (level.equalsIgnoreCase("intermediate")) {
             binding.startTrainingLevelTextview.setText(getString(R.string.intermediate));
-            setIntermediateLearnedwordsLengthTextView();
         } else if (level.equalsIgnoreCase("advance")) {
-            setAdvanceLearnedwordsLengthTextView();
             binding.startTrainingLevelTextview.setText(getString(R.string.advance));
         }
+        loadProgress(level);
+    }
+
+    private void loadProgress(String level) {
+        loader.execute(() -> {
+            VocabularyRepository loadedRepository = new VocabularyRepository(getApplicationContext());
+            int learnedCount;
+            int totalCount;
+            if (level.equalsIgnoreCase("intermediate")) {
+                learnedCount = loadedRepository.getIntermediateLearnedCount();
+                totalCount = loadedRepository.getTotalIntermediateCount();
+            } else if (level.equalsIgnoreCase("advance")) {
+                learnedCount = loadedRepository.getAdvanceLearnedCount();
+                totalCount = loadedRepository.getTotalAdvanceCount();
+            } else {
+                learnedCount = loadedRepository.getBeginnerLearnedCount();
+                totalCount = loadedRepository.getTotalBeginnerCount();
+            }
+            mainHandler.post(() -> {
+                if (binding == null || isFinishing() || isDestroyed()) {
+                    return;
+                }
+                repository = loadedRepository;
+                binding.startTrainingProgress.setMax(totalCount);
+                binding.startTrainingProgress.setProgress(learnedCount);
+                binding.progressCountTextview
+                        .setText(getString(R.string.pretrain_progress_text, learnedCount, totalCount));
+            });
+        });
     }
 
     private void initUIElement() {
@@ -87,34 +119,6 @@ public class PretrainActivity extends AppCompatActivity {
 
     // ------------------------------------------------------
 
-    private void setBeginnerLearnedwordsLengthTextView() {
-        int learnedCount = repository.getBeginnerLearnedCount();
-        int totalBeginnerCount = repository.getTotalBeginnerCount();
-
-        binding.startTrainingProgress.setMax(totalBeginnerCount);
-        binding.startTrainingProgress.setProgress(learnedCount);
-        binding.progressCountTextview
-                .setText(getString(R.string.pretrain_progress_text, learnedCount, totalBeginnerCount));
-    }
-
-    private void setIntermediateLearnedwordsLengthTextView() {
-        int i = repository.getIntermediateLearnedCount();
-        int size = repository.getTotalIntermediateCount();
-
-        binding.startTrainingProgress.setMax(size);
-        binding.startTrainingProgress.setProgress(i);
-        binding.progressCountTextview.setText(getString(R.string.pretrain_progress_text, i, size));
-    }
-
-    private void setAdvanceLearnedwordsLengthTextView() {
-        int i = repository.getAdvanceLearnedCount();
-        int size = repository.getTotalAdvanceCount();
-
-        binding.startTrainingProgress.setMax(size);
-        binding.startTrainingProgress.setProgress(i);
-        binding.progressCountTextview.setText(getString(R.string.pretrain_progress_text, i, size));
-    }
-
     private void checkSpanishState() {
         String secondLang = prefs.getSecondLanguage();
         assert secondLang != null;
@@ -147,6 +151,8 @@ public class PretrainActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
+        loader.shutdownNow();
+        mainHandler.removeCallbacksAndMessages(null);
         super.onDestroy();
         binding = null;
     }

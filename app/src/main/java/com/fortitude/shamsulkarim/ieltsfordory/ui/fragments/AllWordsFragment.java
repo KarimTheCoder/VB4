@@ -1,6 +1,9 @@
 package com.fortitude.shamsulkarim.ieltsfordory.ui.fragments;
 
+import android.content.Context;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -17,6 +20,7 @@ import com.arlib.floatingsearchview.FloatingSearchView;
 import com.fortitude.shamsulkarim.ieltsfordory.R;
 import com.fortitude.shamsulkarim.ieltsfordory.adapters.WordRecyclerViewAdapter;
 import com.fortitude.shamsulkarim.ieltsfordory.utility.StatusBarBlend;
+import com.fortitude.shamsulkarim.ieltsfordory.data.models.Word;
 import com.fortitude.shamsulkarim.ieltsfordory.data.prefs.AppPreferences;
 import com.fortitude.shamsulkarim.ieltsfordory.data.repository.VocabularyRepository;
 import com.fortitude.shamsulkarim.ieltsfordory.databinding.FragmentNewWordBinding;
@@ -25,7 +29,10 @@ import com.fortitude.shamsulkarim.ieltsfordory.utility.tts.TtsController;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 public class AllWordsFragment extends Fragment
         implements WordRecyclerViewAdapter.WordAdapterCallback {
@@ -38,6 +45,11 @@ public class AllWordsFragment extends Fragment
     private AppPreferences prefs;
     private TtsController ttsController;
     private RecyclerView.OnScrollListener scrollListener;
+    private final ExecutorService loader = Executors.newSingleThreadExecutor();
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private int loadGeneration;
+    private int currentSelection = -1;
+    private boolean restoreScrollAfterLoad;
 
     public AllWordsFragment() {
         // Required empty public constructor
@@ -52,7 +64,6 @@ public class AllWordsFragment extends Fragment
         StatusBarBlend.paint(requireActivity().getWindow(), requireContext().getColor(R.color.colorPrimary));
         StatusBarBlend.extendUnderStatusBar(binding.wordToolbar);
 
-        repository = new VocabularyRepository(requireContext());
         prefs = AppPreferences.get(requireContext());
         ttsController = new TtsController(requireContext());
 
@@ -76,9 +87,9 @@ public class AllWordsFragment extends Fragment
             selection = prefs.getPrevWordSelection();
         }
 
+        restoreScrollAfterLoad = true;
         showWordsForSelection(selection);
         attachScrollPersistence();
-        restoreScrollPosition();
         binding.wordSpinner.setSelection(selection);
 
         // SEARCH
@@ -142,15 +153,39 @@ public class AllWordsFragment extends Fragment
         if (binding == null || adapter == null) {
             return;
         }
-        words.clear();
-        if (selection == 0) {
-            words.addAll(repository.getBeginnerVocabulary());
-        } else if (selection == 1) {
-            words.addAll(repository.getIntermediateVocabulary());
-        } else if (selection == 2) {
-            words.addAll(repository.getAdvanceVocabulary());
-        }
-        adapter.notifyDataSetChanged();
+        currentSelection = selection;
+        final int requestId = ++loadGeneration;
+        final boolean restoreScroll = restoreScrollAfterLoad;
+        restoreScrollAfterLoad = false;
+        Context appContext = requireContext().getApplicationContext();
+        VocabularyRepository existingRepository = repository;
+        loader.execute(() -> {
+            VocabularyRepository loadedRepository = existingRepository != null
+                    ? existingRepository
+                    : new VocabularyRepository(appContext);
+            List<Word> loaded = new ArrayList<>();
+            if (selection == 0) {
+                loaded.addAll(loadedRepository.getBeginnerVocabulary());
+            } else if (selection == 1) {
+                loaded.addAll(loadedRepository.getIntermediateVocabulary());
+            } else if (selection == 2) {
+                loaded.addAll(loadedRepository.getAdvanceVocabulary());
+            }
+            mainHandler.post(() -> {
+                if (binding == null || adapter == null || requestId != loadGeneration) {
+                    return;
+                }
+                repository = loadedRepository;
+                words.clear();
+                words.addAll(loaded);
+                adapter.notifyDataSetChanged();
+                if (restoreScroll) {
+                    restoreScrollPosition();
+                } else if (layoutManager instanceof LinearLayoutManager) {
+                    ((LinearLayoutManager) layoutManager).scrollToPositionWithOffset(0, 0);
+                }
+            });
+        });
     }
 
     private void attachScrollPersistence() {
@@ -196,10 +231,10 @@ public class AllWordsFragment extends Fragment
                 }
                 if (i >= 0 && i <= 2) {
                     prefs.setPrevWordSelection(i);
-                    showWordsForSelection(i);
-                    if (layoutManager instanceof LinearLayoutManager) {
-                        ((LinearLayoutManager) layoutManager).scrollToPositionWithOffset(0, 0);
+                    if (i == currentSelection) {
+                        return;
                     }
+                    showWordsForSelection(i);
                 }
             }
 
@@ -233,6 +268,9 @@ public class AllWordsFragment extends Fragment
             binding.wordSpinner.setOnItemSelectedListener(null);
         }
         scrollListener = null;
+        loadGeneration++;
+        loader.shutdownNow();
+        mainHandler.removeCallbacksAndMessages(null);
         super.onDestroyView();
         binding = null;
     }

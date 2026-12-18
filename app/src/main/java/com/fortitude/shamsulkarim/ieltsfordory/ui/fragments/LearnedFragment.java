@@ -1,7 +1,10 @@
 package com.fortitude.shamsulkarim.ieltsfordory.ui.fragments;
 
+import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -20,6 +23,7 @@ import com.arlib.floatingsearchview.FloatingSearchView;
 import com.fortitude.shamsulkarim.ieltsfordory.R;
 import com.fortitude.shamsulkarim.ieltsfordory.utility.StatusBarBlend;
 import com.fortitude.shamsulkarim.ieltsfordory.adapters.WordRecyclerViewAdapter;
+import com.fortitude.shamsulkarim.ieltsfordory.data.models.Word;
 import com.fortitude.shamsulkarim.ieltsfordory.data.prefs.AppPreferences;
 import com.fortitude.shamsulkarim.ieltsfordory.data.repository.VocabularyRepository;
 import com.fortitude.shamsulkarim.ieltsfordory.databinding.FragmentLearnedWordsBinding;
@@ -31,7 +35,10 @@ import com.fortitude.shamsulkarim.ieltsfordory.utility.tts.TtsController;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * A simple {@link Fragment} subclass.
@@ -49,6 +56,10 @@ public class LearnedFragment extends Fragment
     private String level;
     private TtsController ttsController;
     private RecyclerView.OnScrollListener scrollListener;
+    private final ExecutorService loader = Executors.newSingleThreadExecutor();
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private int loadGeneration;
+    private int currentSelection = -1;
 
     @Nullable
     @Override
@@ -60,7 +71,6 @@ public class LearnedFragment extends Fragment
         StatusBarBlend.paint(requireActivity().getWindow(), requireContext().getColor(R.color.colorPrimary));
         StatusBarBlend.extendUnderStatusBar(binding.learnedToolbar);
 
-        repository = new VocabularyRepository(requireContext());
         initialization();
 
         scrollListener = new RecyclerView.OnScrollListener() {
@@ -95,17 +105,15 @@ public class LearnedFragment extends Fragment
 
         if (selection == 0) {
             level = "beginner";
-            getBeginnerWordData();
         }
         if (selection == 1) {
             level = "intermediate";
-            getIntermediateWordData();
         }
 
         if (selection == 2) {
             level = "advance";
-            getAdvanceWordData();
         }
+        loadLearnedWords(selection);
         binding.wordSpinner.setSelection(selection);
 
         // SEARCH
@@ -155,6 +163,9 @@ public class LearnedFragment extends Fragment
         RecyclerView.LayoutManager layoutManager = new LinearLayoutManager(getContext());
         binding.recyclerViewLearnedWords.setLayoutManager(layoutManager);
         binding.recyclerViewLearnedWords.setHasFixedSize(true);
+        adapter = new WordRecyclerViewAdapter(getContext(), words, this);
+        binding.recyclerViewLearnedWords.setAdapter(adapter);
+        binding.fab.setVisibility(View.INVISIBLE);
     }
 
     private void settingUpSearch() {
@@ -212,29 +223,45 @@ public class LearnedFragment extends Fragment
         MaterialSheetFab materialSheetFab = new MaterialSheetFab<>(binding.fab, binding.fabSheet, binding.overlay,
                 sheetColor, fabColor);
 
-        binding.advanceFab.setOnClickListener(view -> {
-            startLearnedPractice("advance", repository.getAdvanceLearnedCount());
-        });
+        binding.advanceFab.setOnClickListener(view -> startLearnedPractice("advance"));
 
-        binding.intermediateFab.setOnClickListener(view -> {
-            startLearnedPractice("intermediate", repository.getIntermediateLearnedCount());
-        });
+        binding.intermediateFab.setOnClickListener(view -> startLearnedPractice("intermediate"));
 
         binding.beginnerFab.setOnClickListener(view -> {
-            startLearnedPractice("beginner", repository.getBeginnerLearnedCount());
+            startLearnedPractice("beginner");
             isShowingFabOption = false;
         });
     }
 
-    private void startLearnedPractice(String practiceLevel, int learnedCount) {
+    private void startLearnedPractice(String practiceLevel) {
         prefs.setPracticeMode("learned");
         prefs.setLevel(practiceLevel);
-
-        if (learnedCount >= 1) {
-            requireContext().startActivity(new Intent(getContext(), Practice.class));
-        } else {
-            Toast.makeText(getContext(), "No learned words in this level", Toast.LENGTH_SHORT).show();
-        }
+        Context appContext = requireContext().getApplicationContext();
+        VocabularyRepository existingRepository = repository;
+        loader.execute(() -> {
+            VocabularyRepository loadedRepository = existingRepository != null
+                    ? existingRepository
+                    : new VocabularyRepository(appContext);
+            int learnedCount;
+            if (practiceLevel.equalsIgnoreCase("intermediate")) {
+                learnedCount = loadedRepository.getIntermediateLearnedCount();
+            } else if (practiceLevel.equalsIgnoreCase("advance")) {
+                learnedCount = loadedRepository.getAdvanceLearnedCount();
+            } else {
+                learnedCount = loadedRepository.getBeginnerLearnedCount();
+            }
+            mainHandler.post(() -> {
+                if (binding == null || !isAdded()) {
+                    return;
+                }
+                repository = loadedRepository;
+                if (learnedCount >= 1) {
+                    requireContext().startActivity(new Intent(getContext(), Practice.class));
+                } else {
+                    Toast.makeText(getContext(), "No learned words in this level", Toast.LENGTH_SHORT).show();
+                }
+            });
+        });
     }
 
     /// // Spinner--------------------------
@@ -252,73 +279,47 @@ public class LearnedFragment extends Fragment
 
     // ---------------------------------------
 
-    private void getBeginnerWordData() {
+    private void loadLearnedWords(int selection) {
         if (binding == null) {
             return;
         }
-        words.clear();
-        words.addAll(repository.getBeginnerLearnedWords());
-
-        if (words.size() <= 0) {
-            binding.havenotlearned.setVisibility(View.VISIBLE);
-            binding.noLearnedImage.setVisibility(View.VISIBLE);
-            binding.nlStartLearning.setVisibility(View.VISIBLE);
-            binding.fab.setVisibility(View.INVISIBLE);
-        } else {
-            binding.havenotlearned.setVisibility(View.INVISIBLE);
-            binding.noLearnedImage.setVisibility(View.INVISIBLE);
-            binding.nlStartLearning.setVisibility(View.INVISIBLE);
-            binding.fab.setVisibility(View.VISIBLE);
-        }
-
-        adapter = new WordRecyclerViewAdapter(getContext(), words, this);
-        binding.recyclerViewLearnedWords.setAdapter(adapter);
-    }
-
-    private void getIntermediateWordData() {
-        if (binding == null) {
-            return;
-        }
-        words.clear();
-        words.addAll(repository.getIntermediateLearnedWords());
-
-        if (words.size() <= 0) {
-            binding.havenotlearned.setVisibility(View.VISIBLE);
-            binding.noLearnedImage.setVisibility(View.VISIBLE);
-            binding.nlStartLearning.setVisibility(View.VISIBLE);
-            binding.fab.setVisibility(View.INVISIBLE);
-        } else {
-            binding.havenotlearned.setVisibility(View.INVISIBLE);
-            binding.noLearnedImage.setVisibility(View.INVISIBLE);
-            binding.nlStartLearning.setVisibility(View.INVISIBLE);
-            binding.fab.setVisibility(View.VISIBLE);
-        }
-
-        adapter = new WordRecyclerViewAdapter(getContext(), words, this);
-        binding.recyclerViewLearnedWords.setAdapter(adapter);
-    }
-
-    private void getAdvanceWordData() {
-        if (binding == null) {
-            return;
-        }
-        words.clear();
-        words.addAll(repository.getAdvanceLearnedWords());
-
-        if (words.size() <= 0) {
-            binding.havenotlearned.setVisibility(View.VISIBLE);
-            binding.noLearnedImage.setVisibility(View.VISIBLE);
-            binding.nlStartLearning.setVisibility(View.VISIBLE);
-            binding.fab.setVisibility(View.INVISIBLE);
-        } else {
-            binding.havenotlearned.setVisibility(View.INVISIBLE);
-            binding.noLearnedImage.setVisibility(View.INVISIBLE);
-            binding.nlStartLearning.setVisibility(View.INVISIBLE);
-            binding.fab.setVisibility(View.VISIBLE);
-        }
-
-        adapter = new WordRecyclerViewAdapter(getContext(), words, this);
-        binding.recyclerViewLearnedWords.setAdapter(adapter);
+        currentSelection = selection;
+        final int requestId = ++loadGeneration;
+        Context appContext = requireContext().getApplicationContext();
+        VocabularyRepository existingRepository = repository;
+        loader.execute(() -> {
+            VocabularyRepository loadedRepository = existingRepository != null
+                    ? existingRepository
+                    : new VocabularyRepository(appContext);
+            List<Word> loaded;
+            if (selection == 1) {
+                loaded = loadedRepository.getIntermediateLearnedWords();
+            } else if (selection == 2) {
+                loaded = loadedRepository.getAdvanceLearnedWords();
+            } else {
+                loaded = loadedRepository.getBeginnerLearnedWords();
+            }
+            mainHandler.post(() -> {
+                if (binding == null || adapter == null || requestId != loadGeneration) {
+                    return;
+                }
+                repository = loadedRepository;
+                words.clear();
+                words.addAll(loaded);
+                adapter.notifyDataSetChanged();
+                if (words.size() <= 0) {
+                    binding.havenotlearned.setVisibility(View.VISIBLE);
+                    binding.noLearnedImage.setVisibility(View.VISIBLE);
+                    binding.nlStartLearning.setVisibility(View.VISIBLE);
+                    binding.fab.setVisibility(View.INVISIBLE);
+                } else {
+                    binding.havenotlearned.setVisibility(View.INVISIBLE);
+                    binding.noLearnedImage.setVisibility(View.INVISIBLE);
+                    binding.nlStartLearning.setVisibility(View.INVISIBLE);
+                    binding.fab.setVisibility(View.VISIBLE);
+                }
+            });
+        });
     }
 
     private void setSpinner() {
@@ -333,18 +334,24 @@ public class LearnedFragment extends Fragment
                 if (binding == null) {
                     return;
                 }
+                if (i == currentSelection) {
+                    return;
+                }
                 if (i == 0) {
                     prefs.setPrevLearnedSelection(0);
-                    getBeginnerWordData();
+                    level = "beginner";
+                    loadLearnedWords(0);
                 }
                 if (i == 1) {
                     prefs.setPrevLearnedSelection(1);
-                    getIntermediateWordData();
+                    level = "intermediate";
+                    loadLearnedWords(1);
                 }
 
                 if (i == 2) {
                     prefs.setPrevLearnedSelection(2);
-                    getAdvanceWordData();
+                    level = "advance";
+                    loadLearnedWords(2);
                 }
             }
 
@@ -379,6 +386,9 @@ public class LearnedFragment extends Fragment
             binding.wordSpinner.setOnItemSelectedListener(null);
         }
         scrollListener = null;
+        loadGeneration++;
+        loader.shutdownNow();
+        mainHandler.removeCallbacksAndMessages(null);
         super.onDestroyView();
         binding = null;
     }
