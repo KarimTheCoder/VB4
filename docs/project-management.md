@@ -10,15 +10,14 @@ Crash and UI investigation board for Vocabulary Builder 4.7. Each finding from t
 
 | Status | Count |
 |---|---|
-| Open | 18 |
+| Open | 17 |
 | In progress | 0 |
-| Done | 35 |
+| Done | 36 |
 | Blocked | 1 |
 
 ### Open
 
 - [VB4-010](#vb4-010) Sign-in sync can crash on dirty Firebase data
-- [VB4-038](#vb4-038) Dark mode `values-night/colors.xml` breaks contrast on colored cards, reminder switch, and spinners
 - [VB4-039](#vb4-039) `WordRecyclerViewAdapter` binds a new `TextToSpeech` engine per ViewHolder
 - [VB4-040](#vb4-040) `NewTrain` Next button silently starts a 5 s timer and requires a second tap
 - [VB4-041](#vb4-041) Home `PieView` progress rings are invisible and integer division keeps 3/423 words at 0%
@@ -60,6 +59,7 @@ Crash and UI investigation board for Vocabulary Builder 4.7. Each finding from t
 - [VB4-017](#vb4-017) Re-favorite uses `word.level`, which is often null
 - [VB4-018](#vb4-018) Train `mistakeCollector` can go out of range after a subset pick
 - [VB4-037](#vb4-037) Wrong answer in `NewTrain` leaves quiz answer cards stacked over the definition and image
+- [VB4-038](#vb4-038) Dark mode `values-night/colors.xml` breaks contrast on colored cards, reminder switch, and spinners
 - [VB4-020](#vb4-020) Home launch with pronunciation arrays
 - [VB4-021](#vb4-021) Words, Learned, Favorite, Profile, Settings screens
 - [VB4-022](#vb4-022) Spanish train with 3 words per session
@@ -101,38 +101,6 @@ Settings → Google sign-in on an account whose Firebase node has a missing, non
 
 **Files**  
 - `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/utility/signin/SignInAndSync.java`
-
----
-
-### VB4-038
-
-**Dark mode `values-night/colors.xml` breaks contrast on colored cards, reminder switch, and spinners**
-
-| Field | Value |
-|---|---|
-| Status | Open |
-| Priority | P1 |
-| Type | UI bug |
-| Device result | Reproduced on Pixel 4 (Dark Mode) |
-
-**What happens**  
-Three color overrides in `values-night/colors.xml` break Dark Mode legibility:
-- `primary_text_color_white` is set to `#000000`, flipping text that sits on fixed bright surfaces to black (`Home` card titles while `0%` stays white, `Profile` `Support Us` / `Report a Bug` / `Get Support`, and `Pretrain` `BUY` button).
-- `third_background_color` is set to `#000000`, making the `Profile` `alarm_switch` track invisible (black on black) and blending the `SET TIME` band into the background with dim purple text.
-- `spinnerColor` is set to `@color/colorPrimary`, making Settings spinner values (`Night`, `3`, `3`) low-contrast purple on dark gray cards.
-- Card surfaces (`#121212`) on `#000000` also have very faint separation; a `1dp` border or slightly lighter surface (`#1A1A1E`) would improve hierarchy.
-
-**Reproduce**  
-Settings → Theme → Night, then inspect Home, Profile, Pretrain, and Settings.
-
-**Screenshots**  
-![Dark Home: black card titles on gradient while 0% remains white](images/ui-test-2026-12-19/15_dark_home.png)  
-![Dark Profile: black text on bright cards, invisible alarm_switch track, dim SET TIME](images/ui-test-2026-12-19/19_dark_profile.png)  
-![Dark Pretrain: black BUY button text and ironic dark mode promo](images/ui-test-2026-12-19/20_dark_pretrain_es.png)  
-![Dark Settings: purple spinner text on dark gray cards](images/ui-test-2026-12-19/14_dark_settings_top.png)
-
-**Files**  
-- `app/src/main/res/values-night/colors.xml` (lines 6, 15, 27)
 
 ---
 
@@ -631,6 +599,36 @@ A clean last-answer pass now reaches Train finished, but Back after the last cor
 ---
 
 ## Done tickets
+
+### VB4-038
+
+**Dark mode `values-night/colors.xml` breaks contrast on colored cards, reminder switch, and spinners**
+
+| Field | Value |
+|---|---|
+| Status | Done |
+| Priority | P1 |
+| Type | UI bug |
+| Device result | Fixed and retested on Pixel 4 |
+
+**What happens**  
+Three color overrides in `values-night/colors.xml` break Dark Mode legibility:
+- `primary_text_color_white` is set to `#000000`, flipping text that sits on fixed bright surfaces to black (`Home` card titles while `0%` stays white, `Profile` `Support Us` / `Report a Bug` / `Get Support`, and `Pretrain` `BUY` button).
+- `third_background_color` is set to `#000000`, making the `Profile` `alarm_switch` track invisible (black on black) and blending the `SET TIME` band into the background with dim purple text.
+- `spinnerColor` is set to `@color/colorPrimary`, making Settings spinner values (`Night`, `3`, `3`) low-contrast purple on dark gray cards.
+- Card surfaces (`#121212`) on `#000000` also have very faint separation; a `1dp` border or slightly lighter surface (`#1A1A1E`) would improve hierarchy.
+
+**Fix**  
+Night `primary_text_color_white` is `#ffffff`, `third_background_color` matches the dark card gray `#121212`, and `spinnerColor` uses `@color/secondary_text_color`. Pretrain `BUY` still used night `colorOnPrimary` black, so `values-night/themes.xml` now sets `colorOnPrimary` to white. Card surface hierarchy was left unchanged.
+
+**Retest**  
+On Pixel 4 with the 21:38 build: Night Home titles, Profile Support/Report/Get Support text, Pretrain `BUY`/`LEARN`, and Settings spinner values were readable, and the reminder switch plus `SET TIME` band were visible. Switching back to Day kept those screens normal. Logcat had no crash.
+
+**Files**  
+- `app/src/main/res/values-night/colors.xml`  
+- `app/src/main/res/values-night/themes.xml`
+
+---
 
 ### VB4-037
 

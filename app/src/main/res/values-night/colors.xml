@@ -3,7 +3,7 @@
 
     //Text Colors
     <color name="primary_text_color">#DBDBDC</color>
-    <color name="primary_text_color_white">#000000</color>
+    <color name="primary_text_color_white">#ffffff</color>
     <color name="secondary_text_color">#BDBEC3</color>
     <color name="third_text_color">#7C7D82</color>
     <color name="sentence_text_color">#7C7D82</color>
@@ -12,7 +12,7 @@
     // Layout Background Color
     <color name="primary_background_color">#000000</color>
     <color name="secondary_background_color">#121212</color>
-    <color name="third_background_color">#000000</color>
+    <color name="third_background_color">#121212</color>
 
 
 
@@ -24,7 +24,7 @@
 
 
     //SpinnerColor
-    <color name="spinnerColor">@color/colorPrimary</color>
+    <color name="spinnerColor">@color/secondary_text_color</color>
 
 
     // Other Colors
