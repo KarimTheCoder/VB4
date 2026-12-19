@@ -72,11 +72,10 @@ public class FavoriteFragment extends Fragment
 
         prefs = AppPreferences.get(requireContext());
 
-        binding.favoriteToolbar.setTitle("FAVORITE");
-        binding.favoriteToolbar.setTitleTextColor(requireContext().getColor(R.color.beginnerS));
         AppCompatActivity activity = (AppCompatActivity) getActivity();
         if (activity != null) {
             activity.setSupportActionBar(binding.favoriteToolbar);
+            binding.favoriteToolbar.setTitle("");
         }
 
         binding.havenotlearned.setVisibility(View.INVISIBLE);

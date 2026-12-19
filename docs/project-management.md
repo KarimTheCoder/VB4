@@ -4,23 +4,21 @@ Crash and UI investigation board for Vocabulary Builder 4.7. Each finding from t
 
 **Device:** Pixel 4 (`flame`), Android 13  
 **Build tested:** `com.fortitude.apps.vocabularybuilder` 4.7 (67), free debug  
-**Last updated:** 2026-12-19
+**Last updated:** 2026-12-20
 
 ## Board
 
 | Status | Count |
 |---|---|
-| Open | 16 |
+| Open | 13 |
 | In progress | 0 |
-| Done | 37 |
+| Done | 38 |
 | Blocked | 1 |
+| Skipped | 2 |
 
 ### Open
 
 - [VB4-010](#vb4-010) Sign-in sync can crash on dirty Firebase data
-- [VB4-040](#vb4-040) `NewTrain` Next button silently starts a 5 s timer and requires a second tap
-- [VB4-041](#vb4-041) Home `PieView` progress rings are invisible and integer division keeps 3/423 words at 0%
-- [VB4-042](#vb4-042) Toolbar titles peek behind `FloatingSearchView` in Words and Favorite (plus unused `RecyclerView`)
 - [VB4-043](#vb4-043) Study image quality overlay lacks scrim pill and is unreadable on dark/busy photos
 - [VB4-044](#vb4-044) Learned `MaterialSheetFab` menu has low-contrast black text/icons on purple and misaligned FABs
 - [VB4-045](#vb4-045) Words search lacks empty state, drops clear/back icons when collapsed with long query, and IME pushes bottom nav up
@@ -37,6 +35,11 @@ Crash and UI investigation board for Vocabulary Builder 4.7. Each finding from t
 ### Blocked
 
 - [VB4-019](#vb4-019) Last-answer leave race during the 200 ms finish delay
+
+### Skipped
+
+- [VB4-040](#vb4-040) `NewTrain` Next button silently starts a 5 s timer and requires a second tap
+- [VB4-041](#vb4-041) Home `PieView` progress rings are invisible and integer division keeps 3/423 words at 0%
 
 ### Done
 
@@ -60,6 +63,7 @@ Crash and UI investigation board for Vocabulary Builder 4.7. Each finding from t
 - [VB4-037](#vb4-037) Wrong answer in `NewTrain` leaves quiz answer cards stacked over the definition and image
 - [VB4-038](#vb4-038) Dark mode `values-night/colors.xml` breaks contrast on colored cards, reminder switch, and spinners
 - [VB4-039](#vb4-039) `WordRecyclerViewAdapter` binds a new `TextToSpeech` engine per ViewHolder
+- [VB4-042](#vb4-042) Toolbar titles peek behind `FloatingSearchView` in Words and Favorite (plus unused `RecyclerView`)
 - [VB4-020](#vb4-020) Home launch with pronunciation arrays
 - [VB4-021](#vb4-021) Words, Learned, Favorite, Profile, Settings screens
 - [VB4-022](#vb4-022) Spanish train with 3 words per session
@@ -138,13 +142,16 @@ Clear logcat, open `All Words` or `Learned`, and filter logcat for `Trying to st
 
 | Field | Value |
 |---|---|
-| Status | Open |
+| Status | Skipped |
 | Priority | P1 |
 | Type | UX |
-| Device result | Reproduced on Pixel 4 |
+| Device result | Skipped; treated as intended Train Next behavior |
 
 **What happens**  
 The first tap on the `→` button (`train_fab`) starts a 5-second `CountDownTimer`, fills the progress ring, resets the ring back to `0`, and **does not advance** until the user taps a second time—with no text hint or visual cue explaining why. The timer is also not cancelled in `onCleared()` (unlike `PracticeViewModel`).
+
+**Skip**  
+This ticket is not treated as an issue. The 5-second Next ring stays as current Train behavior.
 
 **Reproduce**  
 Start a `NewTrain` session and tap the `→` button once on any word card.
@@ -163,13 +170,16 @@ Start a `NewTrain` session and tap the `→` button once on any word card.
 
 | Field | Value |
 |---|---|
-| Status | Open |
+| Status | Skipped |
 | Priority | P2 |
 | Type | UI bug |
-| Device result | Reproduced on Pixel 4 |
+| Device result | Skipped; Home PieView changes reverted |
 
 **What happens**  
 On `Home`, the `PieView` circular track/progress rings are invisible against `@drawable/gradient`, leaving only tiny floating `"0%"` text. After learning 3/423 Beginner words, `(3 * 100) / 423 = 0` keeps Home at `0%` even though `Pretrain` shows `PROGRESS 3/423`. All three cards also use identical gradients with no level differentiation or word-count subtitles.
+
+**Skip**  
+This ticket is not treated as an issue. The Home PieView styling and percent rounding were reverted.
 
 **Reproduce**  
 Open Home before and after completing a 3-word Beginner session.
@@ -190,13 +200,19 @@ Open Home before and after completing a 3-word Beginner session.
 
 | Field | Value |
 |---|---|
-| Status | Open |
+| Status | Done |
 | Priority | P2 |
 | Type | UI bug |
-| Device result | Reproduced on Pixel 4 |
+| Device result | Fixed and retested on Pixel 4 |
 
 **What happens**  
 `AllWordsFragment` and `FavoriteFragment` draw `Toolbar` titles (`WORDS`, `FAVORITE`) directly behind the rounded `FloatingSearchView`, leaving pink/red `"W"` and `"F"` letters peeking beside the left edge of the search bar. `fragment_favorite_words.xml` also contains an unused duplicate `<RecyclerView>` with no `id` behind the toolbar.
+
+**Fix**  
+Words and Favorite clear the toolbar title after `setSupportActionBar`, so `WORDS`, `FAVORITE`, and the activity label no longer sit under the search bar. The unused id-less Favorite `RecyclerView` is removed from all five size layouts. Learned is unchanged.
+
+**Retest**  
+On Pixel 4 with the 01:01 build: Day and Night Words and Favorite showed no `W` / `F` / app-name peek at the left of the search bar. Words search found `De·fense`, the Beginner spinner stayed visible, and Favorite listed a newly favorited `De·fense` card, then returned to the empty state after unfavorite. Learned search bars were unchanged. Logcat had no crash.
 
 **Reproduce**  
 Open Words or Favorite tabs and inspect the top-left corner of the rounded search bar.
@@ -206,10 +222,13 @@ Open Words or Favorite tabs and inspect the top-left corner of the rounded searc
 ![Favorite: pink 'F' peeking behind left edge of FloatingSearchView](images/ui-test-2026-12-19/10_favorite_populated.png)
 
 **Files**  
-- `app/src/main/res/layout/fragment_new_word.xml`  
-- `app/src/main/res/layout/fragment_favorite_words.xml` (lines 43–49 unused `RecyclerView`)  
 - `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/fragments/AllWordsFragment.java`  
-- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/fragments/FavoriteFragment.java`
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/fragments/FavoriteFragment.java`  
+- `app/src/main/res/layout/fragment_favorite_words.xml`  
+- `app/src/main/res/layout-small/fragment_favorite_words.xml`  
+- `app/src/main/res/layout-normal/fragment_favorite_words.xml`  
+- `app/src/main/res/layout-large/fragment_favorite_words.xml`  
+- `app/src/main/res/layout-xlarge/fragment_favorite_words.xml`
 
 ---
 

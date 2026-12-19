@@ -67,12 +67,11 @@ public class AllWordsFragment extends Fragment
         prefs = AppPreferences.get(requireContext());
         ttsController = new TtsController(requireContext());
 
-        binding.wordToolbar.setTitle("WORDS");
-        binding.wordToolbar.setTitleTextColor(requireContext().getColor(R.color.beginnerS));
         setHasOptionsMenu(true);
         AppCompatActivity activity = (AppCompatActivity) getActivity();
         if (activity != null) {
             activity.setSupportActionBar(binding.wordToolbar);
+            binding.wordToolbar.setTitle("");
         }
 
         setupSpinner();
