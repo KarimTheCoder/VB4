@@ -10,17 +10,15 @@ Crash and UI investigation board for Vocabulary Builder 4.7. Each finding from t
 
 | Status | Count |
 |---|---|
-| Open | 13 |
+| Open | 11 |
 | In progress | 0 |
-| Done | 38 |
+| Done | 39 |
 | Blocked | 1 |
-| Skipped | 2 |
+| Skipped | 3 |
 
 ### Open
 
 - [VB4-010](#vb4-010) Sign-in sync can crash on dirty Firebase data
-- [VB4-043](#vb4-043) Study image quality overlay lacks scrim pill and is unreadable on dark/busy photos
-- [VB4-044](#vb4-044) Learned `MaterialSheetFab` menu has low-contrast black text/icons on purple and misaligned FABs
 - [VB4-045](#vb4-045) Words search lacks empty state, drops clear/back icons when collapsed with long query, and IME pushes bottom nav up
 - [VB4-046](#vb4-046) Pretrain overwrites `isPremium()` visibility, shows dead `BUY` CTA advertising free dark mode, and has large empty void
 - [VB4-047](#vb4-047) Spanish translation toggle does not apply to Words, Learned, or Favorite lists
@@ -40,6 +38,7 @@ Crash and UI investigation board for Vocabulary Builder 4.7. Each finding from t
 
 - [VB4-040](#vb4-040) `NewTrain` Next button silently starts a 5 s timer and requires a second tap
 - [VB4-041](#vb4-041) Home `PieView` progress rings are invisible and integer division keeps 3/423 words at 0%
+- [VB4-043](#vb4-043) Study image quality overlay lacks scrim pill and is unreadable on dark/busy photos
 
 ### Done
 
@@ -64,6 +63,7 @@ Crash and UI investigation board for Vocabulary Builder 4.7. Each finding from t
 - [VB4-038](#vb4-038) Dark mode `values-night/colors.xml` breaks contrast on colored cards, reminder switch, and spinners
 - [VB4-039](#vb4-039) `WordRecyclerViewAdapter` binds a new `TextToSpeech` engine per ViewHolder
 - [VB4-042](#vb4-042) Toolbar titles peek behind `FloatingSearchView` in Words and Favorite (plus unused `RecyclerView`)
+- [VB4-044](#vb4-044) Learned `MaterialSheetFab` menu has low-contrast black text/icons on purple and misaligned FABs
 - [VB4-020](#vb4-020) Home launch with pronunciation arrays
 - [VB4-021](#vb4-021) Words, Learned, Favorite, Profile, Settings screens
 - [VB4-022](#vb4-022) Spanish train with 3 words per session
@@ -238,13 +238,16 @@ Open Words or Favorite tabs and inspect the top-left corner of the rounded searc
 
 | Field | Value |
 |---|---|
-| Status | Open |
+| Status | Skipped |
 | Priority | P2 |
 | Type | UI bug |
-| Device result | Reproduced on Pixel 4 |
+| Device result | Skipped; quality overlay left unchanged |
 
 **What happens**  
 The `Low` / `Medium` / `High` resolution label and sliders icon sit directly on top of study photos without a semi-transparent pill/scrim backdrop. On busy areas (`Defense` antennas) or dark areas (`Impact` brown hair), the text and icon become difficult or nearly impossible to read.
+
+**Skip**  
+This ticket is not treated as an issue. The study image quality overlay stays as current Train behavior.
 
 **Reproduce**  
 Open `NewTrain` on `Defense` or `Impact` (especially with quality toggled to `Low`).
@@ -265,13 +268,19 @@ Open `NewTrain` on `Defense` or `Impact` (especially with quality toggled to `Lo
 
 | Field | Value |
 |---|---|
-| Status | Open |
+| Status | Done |
 | Priority | P2 |
 | Type | UI polish |
-| Device result | Reproduced on Pixel 4 |
+| Device result | Fixed and retested on Pixel 4 |
 
 **What happens**  
 The expanded `MaterialSheetFab` menu on `Learned` uses black dumbbell icons and `text_black_87` labels on a medium-dark purple-blue (`colorPrimary`) background, causing poor contrast. Additionally, the `Learned` FAB (`x=[908,1061]`) and `Favorite` FAB (`x=[890,1043]`) are offset horizontally by 18 px, and both sit only 2 px above `BottomNavigationView`.
+
+**Fix**  
+Learned sheet labels are white and the row icons use the white `ic_train` drawable. Learned and Favorite FABs both use a 16 dp end margin and a 32 dp bottom margin so they share the same right inset and sit about 16 dp above the bottom nav after the fragment’s 15 dp overlap.
+
+**Retest**  
+On Pixel 4 with the 01:13 build: Day and Night Learned sheets showed white Advance / Intermediate / Beginner labels and icons on purple. Beginner started Practice. Intermediate and Advance showed `No learned words in this level` because those levels have no learned words. Learned and Favorite FABs both measured `[890,1890][1043,2053]` with a 40 px gap above the nav. Logcat had no crash.
 
 **Reproduce**  
 Open Learned with learned words present and tap the bottom-right treadmill FAB. Compare FAB placement with Favorite.
@@ -281,9 +290,17 @@ Open Learned with learned words present and tap the bottom-right treadmill FAB. 
 ![Favorite FAB sitting 2 px above bottom nav](images/ui-test-2026-12-19/10_favorite_populated.png)
 
 **Files**  
-- `app/src/main/res/values/styles.xml` (lines 81–90)  
+- `app/src/main/res/values/styles.xml`  
 - `app/src/main/res/layout/fragment_learned_words.xml`  
-- `app/src/main/res/layout/fragment_favorite_words.xml`
+- `app/src/main/res/layout-small/fragment_learned_words.xml`  
+- `app/src/main/res/layout-normal/fragment_learned_words.xml`  
+- `app/src/main/res/layout-large/fragment_learned_words.xml`  
+- `app/src/main/res/layout-xlarge/fragment_learned_words.xml`  
+- `app/src/main/res/layout/fragment_favorite_words.xml`  
+- `app/src/main/res/layout-small/fragment_favorite_words.xml`  
+- `app/src/main/res/layout-normal/fragment_favorite_words.xml`  
+- `app/src/main/res/layout-large/fragment_favorite_words.xml`  
+- `app/src/main/res/layout-xlarge/fragment_favorite_words.xml`
 
 ---
 

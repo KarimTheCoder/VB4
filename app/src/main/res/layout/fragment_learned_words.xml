@@ -136,8 +136,8 @@
         android:id="@+id/fab"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginEnd="8dp"
-        android:layout_marginBottom="16dp"
+        android:layout_marginEnd="@dimen/keyline_4"
+        android:layout_marginBottom="32dp"
         android:src="@drawable/ic_train"
 
         fancy:layout_constraintBottom_toTopOf="@+id/dummy_bottom_navigation"
@@ -177,21 +177,21 @@
                     android:id="@+id/advance_fab"
                     style="@style/TextAppearance.MaterialSheetFab.Sheet.Item"
                     android:text="@string/advance"
-                    app:drawableStartCompat="@drawable/ic_train_black" />
+                    app:drawableStartCompat="@drawable/ic_train" />
 
                 <!-- Reminder -->
                 <TextView
                     android:id="@+id/intermediate_fab"
                     style="@style/TextAppearance.MaterialSheetFab.Sheet.Item"
                     android:text="@string/intermediate"
-                    app:drawableStartCompat="@drawable/ic_train_black" />
+                    app:drawableStartCompat="@drawable/ic_train" />
 
                 <!-- Photo -->
                 <TextView
                     android:id="@+id/beginner_fab"
                     style="@style/TextAppearance.MaterialSheetFab.Sheet.Item"
                     android:text="@string/beginner"
-                    app:drawableStartCompat="@drawable/ic_train_black" />
+                    app:drawableStartCompat="@drawable/ic_train" />
 
 
             </LinearLayout>
