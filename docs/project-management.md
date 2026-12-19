@@ -10,15 +10,14 @@ Crash and UI investigation board for Vocabulary Builder 4.7. Each finding from t
 
 | Status | Count |
 |---|---|
-| Open | 17 |
+| Open | 16 |
 | In progress | 0 |
-| Done | 36 |
+| Done | 37 |
 | Blocked | 1 |
 
 ### Open
 
 - [VB4-010](#vb4-010) Sign-in sync can crash on dirty Firebase data
-- [VB4-039](#vb4-039) `WordRecyclerViewAdapter` binds a new `TextToSpeech` engine per ViewHolder
 - [VB4-040](#vb4-040) `NewTrain` Next button silently starts a 5 s timer and requires a second tap
 - [VB4-041](#vb4-041) Home `PieView` progress rings are invisible and integer division keeps 3/423 words at 0%
 - [VB4-042](#vb4-042) Toolbar titles peek behind `FloatingSearchView` in Words and Favorite (plus unused `RecyclerView`)
@@ -60,6 +59,7 @@ Crash and UI investigation board for Vocabulary Builder 4.7. Each finding from t
 - [VB4-018](#vb4-018) Train `mistakeCollector` can go out of range after a subset pick
 - [VB4-037](#vb4-037) Wrong answer in `NewTrain` leaves quiz answer cards stacked over the definition and image
 - [VB4-038](#vb4-038) Dark mode `values-night/colors.xml` breaks contrast on colored cards, reminder switch, and spinners
+- [VB4-039](#vb4-039) `WordRecyclerViewAdapter` binds a new `TextToSpeech` engine per ViewHolder
 - [VB4-020](#vb4-020) Home launch with pronunciation arrays
 - [VB4-021](#vb4-021) Words, Learned, Favorite, Profile, Settings screens
 - [VB4-022](#vb4-022) Spanish train with 3 words per session
@@ -110,19 +110,25 @@ Settings → Google sign-in on an account whose Firebase node has a missing, non
 
 | Field | Value |
 |---|---|
-| Status | Open |
+| Status | Done |
 | Priority | P1 |
 | Type | Performance |
-| Device result | Reproduced on Pixel 4 (37 TTS binds in logcat) |
+| Device result | Fixed and retested on Pixel 4 |
 
 **What happens**  
 `WordViewHolder` declares and instantiates its own `final TextToSpeech tts`, triggering 6+ back-to-back `Trying to start connection to TTS engine` binds within 230 ms when opening `All Words` (37 total binds across one short test pass).
+
+**Fix**  
+`WordViewHolder` no longer creates a `TextToSpeech` engine. Offline speaker taps still go through the fragment `TtsController` on All Words and Learned.
+
+**Retest**  
+On Pixel 4 with the 21:56 build: opening Words, then Learned, logged one `Trying to start connection to TTS engine` bind per screen, and scrolling did not add more. Online speaker taps on Words and Learned played pronunciation. Offline speaker taps spoke through the fragment TTS path. Favorite toggle still changed the icon on both lists. Logcat had no crash.
 
 **Reproduce**  
 Clear logcat, open `All Words` or `Learned`, and filter logcat for `Trying to start connection to TTS engine`.
 
 **Files**  
-- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/adapters/WordRecyclerViewAdapter.java` (lines 231–240)
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/adapters/WordRecyclerViewAdapter.java`
 
 ---
 

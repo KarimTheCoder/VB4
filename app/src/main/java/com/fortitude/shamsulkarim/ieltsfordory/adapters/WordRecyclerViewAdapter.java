@@ -3,7 +3,6 @@ package com.fortitude.shamsulkarim.ieltsfordory.adapters;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Typeface;
-import android.speech.tts.TextToSpeech;
 import androidx.annotation.NonNull;
 import androidx.cardview.widget.CardView;
 import androidx.recyclerview.widget.RecyclerView;
@@ -228,7 +227,7 @@ public class WordRecyclerViewAdapter extends RecyclerView.Adapter<RecyclerView.V
 
 //------------------- INNER CLASS--------------------------------------------------------------
 
-    class WordViewHolder extends RecyclerView.ViewHolder implements View.OnClickListener, TextToSpeech.OnInitListener{
+    class WordViewHolder extends RecyclerView.ViewHolder implements View.OnClickListener{
 
 
         final TextView wordView;
@@ -237,7 +236,6 @@ public class WordRecyclerViewAdapter extends RecyclerView.Adapter<RecyclerView.V
         final TextView exampleView1;
         final MaterialButton favorite;
         final MaterialButton speaker;
-        final TextToSpeech tts;
         final CardView cardView;
         final Boolean isVoicePronunciation;
         final ProgressBar progressBar;
@@ -258,7 +256,6 @@ public class WordRecyclerViewAdapter extends RecyclerView.Adapter<RecyclerView.V
             speaker =  itemView.findViewById(R.id.favorite_speaker);
             cardView = itemView.findViewById(R.id.recycler_view_card);
             cardView.setPreventCornerOverlap(false);
-            tts = new TextToSpeech(itemView.getContext(), this);
             progressBar = itemView.findViewById(R.id.spin_kit);
             Sprite doubleBounce = new Wave();
             progressBar.setIndeterminateDrawable(doubleBounce);
@@ -305,8 +302,6 @@ public class WordRecyclerViewAdapter extends RecyclerView.Adapter<RecyclerView.V
                 } else {
                     //Show disconnected screen
                     //Toast.makeText(context,"Not connected",Toast.LENGTH_LONG).show();
-//                    tts.setLanguage(Locale.US);
-//                    tts.speak(wordName, TextToSpeech.QUEUE_ADD, null);
                     try {
                         wordAdapterCallback.onMethodCallback(wordName);
                     } catch (ClassCastException e) {
@@ -422,11 +417,6 @@ public class WordRecyclerViewAdapter extends RecyclerView.Adapter<RecyclerView.V
                     progressBar.setVisibility(View.INVISIBLE);
                 }
             });
-
-        }
-
-        @Override
-        public void onInit(int status) {
 
         }
     }
