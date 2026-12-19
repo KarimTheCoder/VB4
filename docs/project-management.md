@@ -10,15 +10,14 @@ Crash and UI investigation board for Vocabulary Builder 4.7. Each finding from t
 
 | Status | Count |
 |---|---|
-| Open | 19 |
+| Open | 18 |
 | In progress | 0 |
-| Done | 34 |
+| Done | 35 |
 | Blocked | 1 |
 
 ### Open
 
 - [VB4-010](#vb4-010) Sign-in sync can crash on dirty Firebase data
-- [VB4-037](#vb4-037) Wrong answer in `NewTrain` leaves quiz answer cards stacked over the definition and image
 - [VB4-038](#vb4-038) Dark mode `values-night/colors.xml` breaks contrast on colored cards, reminder switch, and spinners
 - [VB4-039](#vb4-039) `WordRecyclerViewAdapter` binds a new `TextToSpeech` engine per ViewHolder
 - [VB4-040](#vb4-040) `NewTrain` Next button silently starts a 5 s timer and requires a second tap
@@ -60,6 +59,7 @@ Crash and UI investigation board for Vocabulary Builder 4.7. Each finding from t
 - [VB4-016](#vb4-016) Practice timer keeps running after the activity is gone
 - [VB4-017](#vb4-017) Re-favorite uses `word.level`, which is often null
 - [VB4-018](#vb4-018) Train `mistakeCollector` can go out of range after a subset pick
+- [VB4-037](#vb4-037) Wrong answer in `NewTrain` leaves quiz answer cards stacked over the definition and image
 - [VB4-020](#vb4-020) Home launch with pronunciation arrays
 - [VB4-021](#vb4-021) Words, Learned, Favorite, Profile, Settings screens
 - [VB4-022](#vb4-022) Spanish train with 3 words per session
@@ -101,34 +101,6 @@ Settings → Google sign-in on an account whose Firebase node has a missing, non
 
 **Files**  
 - `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/utility/signin/SignInAndSync.java`
-
----
-
-### VB4-037
-
-**Wrong answer in `NewTrain` leaves quiz answer cards stacked over the definition and image**
-
-| Field | Value |
-|---|---|
-| Status | Open |
-| Priority | P0 |
-| Type | UI bug |
-| Device result | Reproduced on Pixel 4 (Light Mode) |
-
-**What happens**  
-Picking a wrong answer in `NewTrain` reveals `trainRecyclerView` underneath, but all four quiz `answerCard` views stay visible on top of it, obscuring the definition, example sentences, and photo even after animations settle. `Practice` handles the same state cleanly.
-
-`NewTrain.quizWords()` calls `checkingAnswer(v)` (which invokes `wrongAnswerAnimation()` to hide `answerCard1..4`), then immediately calls `cycleQuiz()` on the next line, which calls `setAnswerCardVisible(..., true)` and shows the cards again.
-
-**Reproduce**  
-Start a Beginner session in `NewTrain`, advance to the quiz phase, and tap an incorrect answer.
-
-**Screenshots**  
-![NewTrain wrong answer overlapping definition and image](images/ui-test-2026-12-19/05c_train_quiz_wrong_settled.png)  
-![Practice wrong answer rendering cleanly for comparison](images/ui-test-2026-12-19/11c_practice_wrong.png)
-
-**Files**  
-- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/train/NewTrain.java` (lines 316–317, 403–406, 612–615)
 
 ---
 
@@ -659,6 +631,33 @@ A clean last-answer pass now reaches Train finished, but Back after the last cor
 ---
 
 ## Done tickets
+
+### VB4-037
+
+**Wrong answer in `NewTrain` leaves quiz answer cards stacked over the definition and image**
+
+| Field | Value |
+|---|---|
+| Status | Done |
+| Priority | P0 |
+| Type | UI bug |
+| Device result | Fixed and retested on Pixel 4 |
+
+**What happens**  
+Picking a wrong answer in `NewTrain` reveals `trainRecyclerView` underneath, but all four quiz `answerCard` views stay visible on top of it, obscuring the definition, example sentences, and photo even after animations settle. `Practice` handles the same state cleanly.
+
+`NewTrain.quizWords()` calls `checkingAnswer(v)` (which invokes `wrongAnswerAnimation()` to hide `answerCard1..4`), then immediately calls `cycleQuiz()` on the next line, which calls `setAnswerCardVisible(..., true)` and shows the cards again.
+
+**Fix**  
+After `checkingAnswer()`, `cycleQuiz()` now runs only when the tap was not a miss. A miss is an answer-card tap that leaves `IsWrongAnswer` false. The first quiz frame, a correct answer, and Next after a miss still call `cycleQuiz()`.
+
+**Retest**  
+On Pixel 4 with the 20:17 build: a Beginner train quiz miss on Defense left the definition, both examples, and the photo fully visible, with no answer cards stacked on top. Next restored the four quiz cards, a correct Defense answer advanced to Impact, and leaving the session returned Home. Logcat had no crash, and `dumpsys activity lastanr` reported no ANR since boot.
+
+**Files**  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/train/NewTrain.java`
+
+---
 
 ### VB4-018
 

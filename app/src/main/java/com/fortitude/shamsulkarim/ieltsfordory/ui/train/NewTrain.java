@@ -314,9 +314,17 @@ public class NewTrain extends AppCompatActivity
                     .setInterpolator(new AnticipateOvershootInterpolator());
 
             checkingAnswer(v);
-            cycleQuiz();
+            boolean missedAnswer = isAnswerCard(v) && !viewModel.IsWrongAnswer;
+            if (!missedAnswer) {
+                cycleQuiz();
+            }
         }
 
+    }
+
+    private boolean isAnswerCard(View v) {
+        return v == binding.answerCard1 || v == binding.answerCard2
+                || v == binding.answerCard3 || v == binding.answerCard4;
     }
 
     private void initialization() {
