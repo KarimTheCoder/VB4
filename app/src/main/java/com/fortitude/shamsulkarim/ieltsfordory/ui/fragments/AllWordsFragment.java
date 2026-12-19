@@ -106,14 +106,36 @@ public class AllWordsFragment extends Fragment
                 return;
             }
             binding.wordSpinner.setVisibility(View.VISIBLE);
+            updateSearchEmptyState("");
         });
 
-        binding.mSearch.setOnFocusChangeListener((v, hasFocus) -> {
-            if (binding == null) {
-                return;
+        binding.mSearch.setOnFocusChangeListener(new FloatingSearchView.OnFocusChangeListener() {
+            @Override
+            public void onFocus() {
+                if (binding == null) {
+                    return;
+                }
+                if (binding.mSearch.getQuery().isEmpty()) {
+                    binding.wordSpinner.setVisibility(View.VISIBLE);
+                }
             }
-            if (hasFocus && binding.mSearch.getQuery().isEmpty()) {
-                binding.wordSpinner.setVisibility(View.VISIBLE);
+
+            @Override
+            public void onFocusCleared() {
+                if (binding == null) {
+                    return;
+                }
+                if (!binding.mSearch.getQuery().isEmpty()) {
+                    // Wait for the library unfocus animation, which hides the back arrow.
+                    binding.mSearch.postDelayed(() -> {
+                        if (binding == null) {
+                            return;
+                        }
+                        if (!binding.mSearch.getQuery().isEmpty()) {
+                            binding.mSearch.setSearchFocused(true);
+                        }
+                    }, 400);
+                }
             }
         });
 
@@ -135,9 +157,22 @@ public class AllWordsFragment extends Fragment
             if (binding == null || adapter == null) {
                 return;
             }
-            adapter.getFilter().filter(newQuery);
+            adapter.getFilter().filter(newQuery, count -> {
+                if (binding == null || adapter == null) {
+                    return;
+                }
+                updateSearchEmptyState(newQuery);
+            });
             binding.wordSpinner.setVisibility(View.INVISIBLE);
         });
+    }
+
+    private void updateSearchEmptyState(String query) {
+        if (binding == null || adapter == null) {
+            return;
+        }
+        boolean showEmpty = query != null && !query.isEmpty() && adapter.getItemCount() == 0;
+        binding.noSearchResults.setVisibility(showEmpty ? View.VISIBLE : View.GONE);
     }
 
     private void setupRecycler() {
@@ -251,7 +286,14 @@ public class AllWordsFragment extends Fragment
             }
             binding.mSearch.setOnClearSearchActionListener(() -> {
             });
-            binding.mSearch.setOnFocusChangeListener((v, hasFocus) -> {
+            binding.mSearch.setOnFocusChangeListener(new FloatingSearchView.OnFocusChangeListener() {
+                @Override
+                public void onFocus() {
+                }
+
+                @Override
+                public void onFocusCleared() {
+                }
             });
             binding.mSearch.setOnLeftMenuClickListener(new FloatingSearchView.OnLeftMenuClickListener() {
                 @Override

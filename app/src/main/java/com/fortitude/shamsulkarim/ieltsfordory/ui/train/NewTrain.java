@@ -70,6 +70,7 @@ public class NewTrain extends AppCompatActivity
     private final QuizSoundPlayer quizSoundPlayer = new QuizSoundPlayer();
     private final PronunciationPlayer pronunciationPlayer = new PronunciationPlayer();
     private final Handler handler = new Handler(Looper.getMainLooper());
+    private Toast correctToast;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -112,13 +113,13 @@ public class NewTrain extends AppCompatActivity
             public void handleOnBackPressed() {
                 MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(NewTrain.this);
                 builder.setTitle("Do you want to leave this session, " + viewModel.getUserName() + "?");
-                builder.setMessage("Leaving this session will make you lose your progress");
+                builder.setMessage("Leaving this session will make you lose your progress.");
                 builder.setIcon(R.drawable.ic_leave);
-                builder.setPositiveButton(android.R.string.ok, (dialog, which) -> {
+                builder.setPositiveButton("LEAVE", (dialog, which) -> {
                     NewTrain.this.startActivity(new Intent(NewTrain.this, MainActivity.class));
                     NewTrain.this.finish();
                 });
-                builder.setNegativeButton(android.R.string.no, null);
+                builder.setNegativeButton("STAY", null);
                 AlertDialog dialog = builder.show();
                 int primaryColor = getColor(R.color.colorPrimary);
                 dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(primaryColor);
@@ -131,10 +132,24 @@ public class NewTrain extends AppCompatActivity
     protected void onDestroy() {
         super.onDestroy();
         handler.removeCallbacksAndMessages(null);
+        cancelCorrectToast();
         quizSoundPlayer.release();
         pronunciationPlayer.release();
         if (ttsController != null) {
             ttsController.shutdown();
+        }
+    }
+
+    private void showCorrectToast() {
+        cancelCorrectToast();
+        correctToast = Toast.makeText(this, "Correct!", Toast.LENGTH_SHORT);
+        correctToast.show();
+    }
+
+    private void cancelCorrectToast() {
+        if (correctToast != null) {
+            correctToast.cancel();
+            correctToast = null;
         }
     }
 
@@ -483,6 +498,7 @@ public class NewTrain extends AppCompatActivity
                     binding.spinAdLoading.setVisibility(View.VISIBLE);
                     showInterstitialAd();
 
+                    cancelCorrectToast();
                     NewTrain.this.startActivity(new Intent(getApplicationContext(), TrainFinishedActivity.class));
                     NewTrain.this.finish();
                 }
@@ -518,7 +534,7 @@ public class NewTrain extends AppCompatActivity
 
         if (selectedTextView != null) {
             if (selectedTextView.getText().toString().equalsIgnoreCase(answer)) {
-                Toast.makeText(this, "Correct!", Toast.LENGTH_SHORT).show();
+                showCorrectToast();
 
                 applyCorrectColor();
                 viewModel.quizCycle++;
@@ -546,8 +562,8 @@ public class NewTrain extends AppCompatActivity
                 viewModel.totalMistakeCount++;
 
                 if (viewModel.lastMistake == viewModel.quizCycle) {
-                    String[] msgs = {"wrong answer again", "wrong answer again", "Wrong answer again",
-                            "wrong answer again?"};
+                    String[] msgs = {"Wrong answer again", "Wrong answer again", "Wrong answer again",
+                            "Wrong answer again?"};
                     Toast.makeText(this, msgs[index], Toast.LENGTH_SHORT).show();
                 } else {
                     viewModel.lastMistake = viewModel.quizCycle;
@@ -556,7 +572,7 @@ public class NewTrain extends AppCompatActivity
                         Toast.makeText(this, msgs[index], Toast.LENGTH_SHORT).show();
                     }
                     if (viewModel.mistakes >= 4) {
-                        String[] msgs = {"Oh no! wrong answer", "Oh no! wrong answer", "Oh no! wrong answer",
+                        String[] msgs = {"Oh no! Wrong answer", "Oh no! Wrong answer", "Oh no! Wrong answer",
                                 "Oh no! Wrong answer"};
                         Toast.makeText(this, msgs[index], Toast.LENGTH_SHORT).show();
                     }
@@ -716,6 +732,7 @@ public class NewTrain extends AppCompatActivity
                         return;
                     }
 
+                    cancelCorrectToast();
                     NewTrain.this
                             .startActivity(new Intent(getApplicationContext(), TrainFinishedActivity.class));
                     NewTrain.this.finish();

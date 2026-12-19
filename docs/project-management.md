@@ -10,23 +10,15 @@ Crash and UI investigation board for Vocabulary Builder 4.7. Each finding from t
 
 | Status | Count |
 |---|---|
-| Open | 11 |
+| Open | 3 |
 | In progress | 0 |
-| Done | 39 |
+| Done | 44 |
 | Blocked | 1 |
-| Skipped | 3 |
+| Skipped | 6 |
 
 ### Open
 
 - [VB4-010](#vb4-010) Sign-in sync can crash on dirty Firebase data
-- [VB4-045](#vb4-045) Words search lacks empty state, drops clear/back icons when collapsed with long query, and IME pushes bottom nav up
-- [VB4-046](#vb4-046) Pretrain overwrites `isPremium()` visibility, shows dead `BUY` CTA advertising free dark mode, and has large empty void
-- [VB4-047](#vb4-047) Spanish translation toggle does not apply to Words, Learned, or Favorite lists
-- [VB4-048](#vb4-048) Splash status text overlaps gesture nav bar and Light Mode gesture bar stays black
-- [VB4-049](#vb4-049) Profile layout inconsistencies (`Status` title, full-bleed green banner, unchecked day chip transition, oversized social tiles)
-- [VB4-050](#vb4-050) Train/Practice Finished stale `Correct!` toast overlap, typography mismatch, and `1 words were reviewed` pluralization bug
-- [VB4-051](#vb4-051) Settings visual polish (cyan checkboxes, spinner alignment, faint Privacy Policy, floating `SAVE`, missing back arrow/version)
-- [VB4-052](#vb4-052) UI copy typos, leaked placeholder usernames (`Doggo`/`Boo`), and vocabulary data defects
 - [VB4-053](#vb4-053) Accessibility gaps: touch targets under 48 dp, missing/awkward `contentDescription`s, and icon-only bottom nav
 - [VB4-054](#vb4-054) Duplicate `downloadAudio(word)` call on `NewTrain` speaker click
 
@@ -39,6 +31,9 @@ Crash and UI investigation board for Vocabulary Builder 4.7. Each finding from t
 - [VB4-040](#vb4-040) `NewTrain` Next button silently starts a 5 s timer and requires a second tap
 - [VB4-041](#vb4-041) Home `PieView` progress rings are invisible and integer division keeps 3/423 words at 0%
 - [VB4-043](#vb4-043) Study image quality overlay lacks scrim pill and is unreadable on dark/busy photos
+- [VB4-046](#vb4-046) Pretrain overwrites `isPremium()` visibility, shows dead `BUY` CTA advertising free dark mode, and has large empty void
+- [VB4-047](#vb4-047) Spanish translation toggle does not apply to Words, Learned, or Favorite lists
+- [VB4-049](#vb4-049) Profile layout inconsistencies (`Status` title, full-bleed green banner, unchecked day chip transition, oversized social tiles)
 
 ### Done
 
@@ -64,6 +59,11 @@ Crash and UI investigation board for Vocabulary Builder 4.7. Each finding from t
 - [VB4-039](#vb4-039) `WordRecyclerViewAdapter` binds a new `TextToSpeech` engine per ViewHolder
 - [VB4-042](#vb4-042) Toolbar titles peek behind `FloatingSearchView` in Words and Favorite (plus unused `RecyclerView`)
 - [VB4-044](#vb4-044) Learned `MaterialSheetFab` menu has low-contrast black text/icons on purple and misaligned FABs
+- [VB4-045](#vb4-045) Words search lacks empty state, drops clear/back icons when collapsed with long query, and IME pushes bottom nav up
+- [VB4-048](#vb4-048) Splash status text overlaps gesture nav bar and Light Mode gesture bar stays black
+- [VB4-050](#vb4-050) Train/Practice Finished stale `Correct!` toast overlap, typography mismatch, and `1 words were reviewed` pluralization bug
+- [VB4-051](#vb4-051) Settings visual polish (cyan checkboxes, spinner alignment, faint Privacy Policy, floating `SAVE`, missing back arrow/version)
+- [VB4-052](#vb4-052) UI copy typos, leaked placeholder usernames (`Doggo`/`Boo`), and vocabulary data defects
 - [VB4-020](#vb4-020) Home launch with pronunciation arrays
 - [VB4-021](#vb4-021) Words, Learned, Favorite, Profile, Settings screens
 - [VB4-022](#vb4-022) Spanish train with 3 words per session
@@ -310,15 +310,21 @@ Open Learned with learned words present and tap the bottom-right treadmill FAB. 
 
 | Field | Value |
 |---|---|
-| Status | Open |
+| Status | Done |
 | Priority | P2 |
 | Type | UX |
-| Device result | Reproduced on Pixel 4 |
+| Device result | Fixed and retested on Pixel 4 |
 
 **What happens**  
 - Searching for a query with zero matches shows a blank white void instead of a `"No words found"` state.
 - Collapsing/unfocusing `FloatingSearchView` while a long query is entered hides the back/clear icons and leaves truncated query text (`"olutelylongquerytext"`) with no visible clear button.
 - The soft keyboard pushes `BottomNavigationView` up above the keyboard, shrinking the visible word list during search.
+
+**Fix**  
+Words search now shows a centered `No words found` label when a non-empty query has zero matches. While a query remains, search stays focused so the back arrow, clear button, and full query text stay visible. `MainActivity` uses `adjustNothing`, so the keyboard overlays the lower list and the bottom nav stays at the screen bottom.
+
+**Retest**  
+On Pixel 4 with the 01:30 build: Day and Night search `ab` showed matching words, the keyboard overlayed the lower list, and the bottom nav stayed at `y2=2224` on the 2280 px screen. Search `absolutelylongquerytext` showed `No words found`. After unfocus and keyboard dismiss, the back arrow, clear button, and full query stayed visible. Clearing the query restored the Beginner list and spinner. Logcat had no crash.
 
 **Reproduce**  
 Words → Search → type `ab` (IME pushes nav bar up), then type `absolutelylongquerytext` (blank screen), then dismiss keyboard/unfocus.
@@ -330,6 +336,10 @@ Words → Search → type `ab` (IME pushes nav bar up), then type `absolutelylon
 
 **Files**  
 - `app/src/main/res/layout/fragment_new_word.xml`  
+- `app/src/main/res/layout-normal/fragment_new_word.xml`  
+- `app/src/main/res/layout-large/fragment_new_word.xml`  
+- `app/src/main/res/layout-xlarge/fragment_new_word.xml`  
+- `app/src/main/res/values/strings.xml`  
 - `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/fragments/AllWordsFragment.java`  
 - `app/src/main/AndroidManifest.xml` (`MainActivity` `windowSoftInputMode`)
 
@@ -341,16 +351,19 @@ Words → Search → type `ab` (IME pushes nav bar up), then type `absolutelylon
 
 | Field | Value |
 |---|---|
-| Status | Open |
+| Status | Skipped |
 | Priority | P2 |
 | Type | Bug / UX |
-| Device result | Reproduced on Pixel 4 |
+| Device result | Skipped; Pretrain BUY card and layout left unchanged |
 
 **What happens**  
 - `PretrainActivity.initUIElement()` hides `purchaseCard` when `prefs.isPremium()` is true, then immediately overwrites it to `VISIBLE` for non-`pro` flavors.
 - The `BUY` card advertises paid dark mode (even while dark mode is already free and active in Settings) and tapping `BUY` only shows `"Currently upgrade is unavailable."`
 - Layout has ~45% empty vertical space, an oversized green `BUY` button (`351×257 px`), uneven indentation (`PROGRESS 0/423` vs `BEGINNER` and `LEARN`), and no back/close arrow.
 - Note: both **Beginner** and **Advance** show `0/423` (Intermediate shows `0/565`) — verify if `423` is intended for both.
+
+**Skip**  
+This ticket is not treated as an issue. The Pretrain BUY card and layout stay as current behavior.
 
 **Reproduce**  
 Home → tap Beginner → tap `BUY`. Repeat in Dark Mode.
@@ -372,13 +385,16 @@ Home → tap Beginner → tap `BUY`. Repeat in Dark Mode.
 
 | Field | Value |
 |---|---|
-| Status | Open |
+| Status | Skipped |
 | Priority | P2 |
 | Type | UX |
-| Device result | Reproduced on Pixel 4 |
+| Device result | Skipped; list cards stay English-only with Spanish on |
 
 **What happens**  
 Turning on `SPANISH` in Settings or Pretrain shows Spanish translations cleanly in `NewTrain`, but `All Words`, `Learned`, and `Favorite` list cards stay English-only. Either render Spanish in list cards or state in Settings that translation only applies during training/quiz sessions.
+
+**Skip**  
+This ticket is not treated as an issue. Words, Learned, and Favorite list cards stay English-only when Spanish is on.
 
 **Reproduce**  
 Enable `SPANISH`, then open `All Words`, `Learned`, `Favorite`, and `NewTrain`.
@@ -399,13 +415,19 @@ Enable `SPANISH`, then open `All Words`, `Learned`, `Favorite`, and `NewTrain`.
 
 | Field | Value |
 |---|---|
-| Status | Open |
+| Status | Done |
 | Priority | P3 |
 | Type | UI polish |
-| Device result | Reproduced on Pixel 4 |
+| Device result | Fixed and retested on Pixel 4 |
 
 **What happens**  
 On `SplashScreen`, `"We are preparing the app..."` sits right on top of the gesture navigation pill bar because no bottom system-bar inset is applied. The `24dp` spinner is also small and low-contrast against the gradient. In Light Mode, the gesture bar background remains solid black under the white bottom navigation bar on `MainActivity` and light activities.
+
+**Fix**  
+`SplashScreen` adds the navigation-bar bottom inset to the status text’s existing bottom margin, including when the navigation bar is hidden. The spinner stays constrained above that text, so both sit above the gesture pill. Spinner size/contrast and the Light Mode gesture-bar color were left unchanged.
+
+**Retest**  
+On Pixel 4 with the 01:54 build: Splash showed `"We are preparing the app..."` fully above the gesture pill, with the ThreeBounce spinner above the text. Splash then opened Home. Logcat had no crash.
 
 **Reproduce**  
 Launch cold on a gesture-nav Android 13 device (first run for Splash).
@@ -415,8 +437,7 @@ Launch cold on a gesture-nav Android 13 device (first run for Splash).
 ![Home Light Mode: black gesture bar beneath white bottom nav](images/ui-test-2026-12-19/02_home_light.png)
 
 **Files**  
-- `app/src/main/res/layout/activity_splash_screen.xml`  
-- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/utility/StatusBarBlend.java`
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/initial/SplashScreen.java`
 
 ---
 
@@ -426,10 +447,10 @@ Launch cold on a gesture-nav Android 13 device (first run for Splash).
 
 | Field | Value |
 |---|---|
-| Status | Open |
+| Status | Skipped |
 | Priority | P2 |
 | Type | UI polish |
-| Device result | Reproduced on Pixel 4 |
+| Device result | Skipped; Profile layout left unchanged |
 
 **What happens**  
 - Bottom nav labels the tab `Profile`, but the toolbar title reads `Status` (and no stats are shown).
@@ -437,6 +458,9 @@ Launch cold on a gesture-nav Android 13 device (first run for Splash).
 - `SHARE` is text-only next to an icon-only Settings gear.
 - FB / Instagram cards are oversized (`281×281 px` / ~120 dp each) with flat black logos and large empty space beside them.
 - Unchecking the `Mo` reminder day chip showed dark text over a purple fill 400 ms after tap (check state-list transition/tint timing on `reminder_day_fill.xml` and `reminder_day_text.xml`).
+
+**Skip**  
+This ticket is not treated as an issue. The Profile layout stays as current behavior.
 
 **Reproduce**  
 Open Profile tab; enable reminder switch and tap `Mo` to uncheck.
@@ -459,16 +483,22 @@ Open Profile tab; enable reminder switch and tap `Mo` to uncheck.
 
 | Field | Value |
 |---|---|
-| Status | Open |
+| Status | Done |
 | Priority | P2 |
 | Type | UI polish |
-| Device result | Reproduced on Pixel 4 |
+| Device result | Fixed and retested on Pixel 4 |
 
 **What happens**  
 - The final quiz answer's `"Correct!"` toast remains visible on `TrainFinishedActivity` and `PracticeFinished`, overlapping `STUDY MORE` / `PRACTICE AGAIN`.
 - `PracticeFinished` displays `"1 words were reviewed"` instead of using `<plurals>`.
 - On `TrainFinishedActivity`, the Most Mistaken word (`Defense`, `46px` height) is smaller than Learned words (`Impact`/`Pollution`, `52px`) with a heavier shadow, and the Home circle button is flat/faint compared to `PracticeFinished`'s shadowed button.
 - The dark heart icon on the gradient `Support Us` card feels visually heavy compared to white/soft coral.
+
+**Fix**  
+`NewTrain` and `Practice` keep the `Correct!` toast and cancel it before the finished activity starts, and again in `onDestroy()`. Mid-session correct answers still show `Correct!`. Plural copy, Train Finished typography, and the Support Us heart were left unchanged.
+
+**Retest**  
+On Pixel 4 with the 02:00 build: a Beginner `NewTrain` session whose last answer was correct opened `TrainFinishedActivity` with `STUDY MORE` fully visible and no leftover `Correct!` toast. A 1-word Favorite `Practice` session whose last answer was correct opened `PracticeFinished` with `PRACTICE AGAIN` fully visible and no leftover `Correct!` toast. Mid-session correct answers still showed `Correct!`. Logcat had no crash.
 
 **Reproduce**  
 Finish a Beginner `NewTrain` session (with one miss) and a 1-word Favorite `Practice` session.
@@ -478,11 +508,8 @@ Finish a Beginner `NewTrain` session (with one miss) and a 1-word Favorite `Prac
 ![PracticeFinished: 1 words were reviewed and stale Correct! toast](images/ui-test-2026-12-19/11d_practice_finished.png)
 
 **Files**  
-- `app/src/main/res/values/strings.xml` (line 35)  
-- `app/src/main/res/layout/activity_train_finished.xml`  
-- `app/src/main/res/layout/activity_practice_finished.xml`  
-- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/train/TrainFinishedActivity.java`  
-- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/practice/PracticeFinished.java`
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/train/NewTrain.java`  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/practice/Practice.java`
 
 ---
 
@@ -492,10 +519,10 @@ Finish a Beginner `NewTrain` session (with one miss) and a 1-word Favorite `Prac
 
 | Field | Value |
 |---|---|
-| Status | Open |
+| Status | Done |
 | Priority | P3 |
 | Type | UI polish |
-| Device result | Reproduced on Pixel 4 |
+| Device result | Fixed and retested on Pixel 4 |
 
 **What happens**  
 - Vocabulary checkboxes use cyan/aqua while the rest of the app uses purple-blue (`colorPrimary`).
@@ -503,6 +530,12 @@ Finish a Beginner `NewTrain` session (with one miss) and a 1-word Favorite `Prac
 - `Privacy Policy` uses small, faint gray text that looks disabled.
 - `SAVE` floats over scrolled cards with no backdrop/divider (even though settings already auto-save on change).
 - No back arrow in the toolbar and no app version footer.
+
+**Fix**  
+Settings checkboxes use `colorPrimary`. Words Per Session and Repetition spinners share the same width and end gravity. Privacy Policy uses `secondary_text_style`. `SAVE` sits on a full-width footer with a top divider. The toolbar shows a back arrow, and the version footer shows `4.7`.
+
+**Retest**  
+On Pixel 4 with the 02:12 build, Day and Night: checkboxes were purple-blue, spinner values shared the same right edge, Privacy Policy was readable, `SAVE` stayed on the footer without covering cards, the back arrow returned to Profile, and version `4.7` was visible. Logcat had no crash.
 
 **Reproduce**  
 Profile → Settings gear → inspect top and scrolled bottom.
@@ -513,6 +546,8 @@ Profile → Settings gear → inspect top and scrolled bottom.
 
 **Files**  
 - `app/src/main/res/layout/activity_new_setting.xml`  
+- `app/src/main/res/layout-large/activity_new_setting.xml`  
+- `app/src/main/res/layout-xlarge/activity_new_setting.xml`  
 - `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/viewmodel/SettingActivity.java`
 
 ---
@@ -523,10 +558,10 @@ Profile → Settings gear → inspect top and scrolled bottom.
 
 | Field | Value |
 |---|---|
-| Status | Open |
+| Status | Done |
 | Priority | P2 |
 | Type | Copy / Data |
-| Device result | Reproduced on Pixel 4 |
+| Device result | Fixed and retested on Pixel 4 |
 
 **What happens**  
 | Location | Current | Suggested |
@@ -550,6 +585,12 @@ Profile → Settings gear → inspect top and scrolled bottom.
 | Vocab data (multiple) | Mixed POS (`Adjective`/`Adj.`/`Adj`), missing periods (`Pollution`, `Grace·ful`), `\u00A0` | Normalize POS, punctuation, whitespace |
 | Internal (`NewTrainViewModel.java:264`) | `"shit" + "+" + ...` prefix | Use a clean delimiter or JSON |
 
+**Fix**  
+User-facing copy was corrected: Home `ADVANCED`, Settings typos and spacing, `Sign in to save your progress`, share chooser `Share via`, leave dialog `STAY` / `LEAVE` with a period, sentence-case wrong-answer toasts, finished-screen `tap here`, Practice plural `1 word was reviewed`, Pretrain upgrade toast, Profile support/follow copy, and the Learned empty state. `Doggo` / `Boo`, vocabulary data, and the internal delimiter were left unchanged.
+
+**Retest**  
+On Pixel 4 with the 02:22 build: Home showed `ADVANCED`. Settings showed the corrected session, language, pronunciation, and sign-in lines, with `Doggo` still present. Profile showed the updated Support Us, Get Support, and Follow Us copy. Intermediate Learned showed `You haven't learned any words in this level yet.` Train leave dialog showed `STAY` / `LEAVE` and the period, with `Boo` still in the title. A 1-word Favorite Practice finish showed `1 word was reviewed` and `tap here`. Logcat had no crash.
+
 **Screenshots**  
 ![Leave dialog showing default username Boo and CANCEL/OK](images/ui-test-2026-12-19/06c_train_leave_dialog.png)  
 ![All Words Advance: Un·err·ing·ly typo 'stuck'](images/ui-test-2026-12-19/08d_all_words_adv.png)  
@@ -557,10 +598,13 @@ Profile → Settings gear → inspect top and scrolled bottom.
 
 **Files**  
 - `app/src/main/res/values/strings.xml`  
+- `app/src/main/res/values/Settings_Activity_String_Values.xml`  
+- `app/src/main/res/values/Profile_Fragment_String_Values.xml`  
 - `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/fragments/ProfileFragment.java`  
-- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/viewmodel/NewTrainViewModel.java`  
 - `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/train/NewTrain.java`  
-- `app/src/main/res/layout/activity_new_setting.xml`
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/practice/Practice.java`  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/practice/PracticeFinished.java`  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/train/PretrainActivity.java`
 
 ---
 

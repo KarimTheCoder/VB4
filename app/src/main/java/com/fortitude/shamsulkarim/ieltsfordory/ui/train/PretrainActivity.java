@@ -99,7 +99,7 @@ public class PretrainActivity extends AppCompatActivity {
         }
 
         binding.purchaseButton.setOnClickListener(
-                v -> Toast.makeText(this, "Currently upgrade is unavailable.", Toast.LENGTH_SHORT).show());
+                v -> Toast.makeText(this, "Upgrades are currently unavailable.", Toast.LENGTH_SHORT).show());
 
         binding.spanishSwitch.setOnCheckedChangeListener((view, isChecked) ->
                 prefs.setSecondLanguage(isChecked ? "spanish" : "english"));

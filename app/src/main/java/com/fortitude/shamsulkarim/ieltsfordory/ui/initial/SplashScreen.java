@@ -5,6 +5,7 @@ import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
 import android.widget.ProgressBar;
@@ -14,6 +15,8 @@ import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.content.ContextCompat;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 
 import com.fortitude.shamsulkarim.ieltsfordory.R;
 import com.fortitude.shamsulkarim.ieltsfordory.data.initializer.DatabaseInitializer;
@@ -45,11 +48,44 @@ public class SplashScreen extends AppCompatActivity {
         window.setBackgroundDrawable(background);
 
         progressText = findViewById(R.id.textView20);
+        applyBottomInset(progressText);
 
         initialize();
 
         Handler handler = new Handler();
         handler.postDelayed(this::initializeOrMainActivity, 1000L);
+    }
+
+    private void applyBottomInset(View statusText) {
+        final int baseBottomMargin = ((ViewGroup.MarginLayoutParams) statusText.getLayoutParams()).bottomMargin;
+        View root = statusText.getRootView();
+        ViewCompat.setOnApplyWindowInsetsListener(root, (view, insets) -> {
+            applyNavigationMargin(statusText, baseBottomMargin, insets);
+            return insets;
+        });
+        WindowInsetsCompat current = ViewCompat.getRootWindowInsets(root);
+        if (current != null) {
+            applyNavigationMargin(statusText, baseBottomMargin, current);
+        }
+        ViewCompat.requestApplyInsets(root);
+        statusText.post(() -> {
+            WindowInsetsCompat later = ViewCompat.getRootWindowInsets(statusText);
+            if (later != null) {
+                applyNavigationMargin(statusText, baseBottomMargin, later);
+            }
+        });
+    }
+
+    private void applyNavigationMargin(View statusText, int baseBottomMargin, WindowInsetsCompat insets) {
+        // Splash hides the navigation bar, so visible navigation insets can be 0
+        // while the gesture pill is still drawn.
+        int bottom = insets.getInsetsIgnoringVisibility(WindowInsetsCompat.Type.navigationBars()).bottom;
+        ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) statusText.getLayoutParams();
+        int target = baseBottomMargin + bottom;
+        if (params.bottomMargin != target) {
+            params.bottomMargin = target;
+            statusText.setLayoutParams(params);
+        }
     }
 
     private void initializeOrMainActivity() {

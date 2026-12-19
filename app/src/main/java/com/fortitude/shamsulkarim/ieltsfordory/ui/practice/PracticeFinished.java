@@ -44,8 +44,9 @@ public class PracticeFinished extends AppCompatActivity {
         binding.tfHome.setColorNormal(getColor(R.color.primary_text_color_white));
         binding.tfTrainAgain.setText("PRACTICE AGAIN");
 
+        int reviewedCount = viewModel.getFavoriteWordCount();
         binding.practiceFinishedWordText
-                .setText(getString(R.string.words_were_reviewed, viewModel.getFavoriteWordCount()));
+                .setText(getResources().getQuantityString(R.plurals.words_were_reviewed, reviewedCount, reviewedCount));
 
         quizSoundPlayer.play(this, R.raw.train_finished, viewModel.getSoundState());
 

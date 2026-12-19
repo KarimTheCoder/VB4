@@ -28,6 +28,7 @@
         <activity android:name=".ui.train.NoWordLeft" />
         <activity android:name=".ui.MainActivity"
             android:theme="@style/Main.Theme"
+            android:windowSoftInputMode="adjustNothing"
             />
         <activity android:name=".ui.practice.Practice"
             android:theme="@style/Main.Theme"

@@ -59,6 +59,7 @@ public class Practice extends AppCompatActivity
     private boolean nextButtonShown = true;
     private final QuizSoundPlayer quizSoundPlayer = new QuizSoundPlayer();
     private final Handler handler = new Handler(Looper.getMainLooper());
+    private Toast correctToast;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -92,15 +93,15 @@ public class Practice extends AppCompatActivity
             public void handleOnBackPressed() {
                 MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(Practice.this);
                 builder.setTitle("Do you want to leave this session, " + prefs.getUserName() + "?");
-                builder.setMessage("Leaving this session will make you lose your progress");
+                builder.setMessage("Leaving this session will make you lose your progress.");
                 builder.setIcon(R.drawable.ic_leave);
 
-                builder.setPositiveButton(android.R.string.ok, (dialog, which) -> {
+                builder.setPositiveButton("LEAVE", (dialog, which) -> {
                     Practice.this.startActivity(new Intent(Practice.this, MainActivity.class));
                     Practice.this.finish();
                 });
 
-                builder.setNegativeButton(android.R.string.no, null);
+                builder.setNegativeButton("STAY", null);
 
                 AlertDialog dialog = builder.show();
                 int primaryColor = getColor(R.color.colorPrimary);
@@ -167,7 +168,7 @@ public class Practice extends AppCompatActivity
             // Correct
             applyCorrectColor();
             quizSoundPlayer.play(this, R.raw.correct, soundState);
-            Toast.makeText(this, "Correct!", Toast.LENGTH_SHORT).show();
+            showCorrectToast();
             answerCardAnimation2();
             viewModel.resetAnswerStatus();
 
@@ -188,6 +189,7 @@ public class Practice extends AppCompatActivity
                 }
                 hideViews();
                 binding.spinAdLoading.setVisibility(View.VISIBLE);
+                cancelCorrectToast();
                 startActivity(new Intent(getApplicationContext(), PracticeFinished.class));
                 finish();
             }, 200L);
@@ -287,10 +289,24 @@ public class Practice extends AppCompatActivity
         answerView.setText(text == null ? "" : text);
     }
 
+    private void showCorrectToast() {
+        cancelCorrectToast();
+        correctToast = Toast.makeText(this, "Correct!", Toast.LENGTH_SHORT);
+        correctToast.show();
+    }
+
+    private void cancelCorrectToast() {
+        if (correctToast != null) {
+            correctToast.cancel();
+            correctToast = null;
+        }
+    }
+
     @Override
     protected void onDestroy() {
         super.onDestroy();
         handler.removeCallbacksAndMessages(null);
+        cancelCorrectToast();
         quizSoundPlayer.release();
         if (ttsController != null) {
             ttsController.shutdown();
@@ -374,13 +390,13 @@ public class Practice extends AppCompatActivity
         DefExamAnimation();
 
         if (state.lastMistake == state.quizCycle) {
-            Toast.makeText(this, "wrong answer again", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "Wrong answer again", Toast.LENGTH_LONG).show();
         } else {
             if (state.mistakes <= 3) {
-                Toast.makeText(this, "Wrong Answer", Toast.LENGTH_LONG).show();
+                Toast.makeText(this, "Wrong answer", Toast.LENGTH_LONG).show();
             }
             if (state.mistakes >= 4) {
-                Toast.makeText(this, "Oh no! wrong answer", Toast.LENGTH_LONG).show();
+                Toast.makeText(this, "Oh no! Wrong answer", Toast.LENGTH_LONG).show();
             }
         }
     }

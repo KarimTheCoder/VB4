@@ -52,7 +52,13 @@ public class SettingActivity extends AppCompatActivity implements SignInAndSyncC
     }
 
     private void setupUI() {
-        binding.nsToolbar.setTitle("Settings");
+        setSupportActionBar(binding.nsToolbar);
+        if (getSupportActionBar() != null) {
+            getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+            getSupportActionBar().setTitle("Settings");
+        }
+        binding.nsToolbar.setNavigationOnClickListener(v -> finish());
+        binding.nsVersion.setText(BuildConfig.VERSION_NAME);
 
         if (BuildConfig.FLAVOR.equalsIgnoreCase("huawei")) {
             binding.userStatus.setVisibility(View.GONE);
@@ -280,6 +286,12 @@ public class SettingActivity extends AppCompatActivity implements SignInAndSyncC
     @Override
     public void progressStatus(boolean isCompleted) {
         binding.progressbar.setVisibility(isCompleted ? View.INVISIBLE : View.VISIBLE);
+    }
+
+    @Override
+    public boolean onSupportNavigateUp() {
+        finish();
+        return true;
     }
 
     @Override

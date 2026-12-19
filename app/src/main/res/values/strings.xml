@@ -4,20 +4,20 @@
     <!-- TODO: Remove or change this placeholder text -->
     <string name="noInternet">No internet connection. Cannot load the image</string>
     <string name="waitingForImage">Waiting for the image to load.</string>
-    <string name="rate_string">If you are enjoying this app, please click here to give us a rating, it will help us a lot.</string>
+    <string name="rate_string">If you are enjoying this app, please tap here to give us a rating, it will help us a lot.</string>
     <string name="congratulations">Congratulations!</string>
     <string name="proud">So proud of you!</string>
     <string name="learned_all_word">You\'ve learned all the words of this section</string>
 
-    <string name="session_completed">Session \nCompleted!</string>
+    <string name="session_completed">Session\nCompleted!</string>
 
     <string name="you_dont_have_favorite">You don\'t have any favorite words</string>
     <string name="brand_name">Fortitude Learn™</string>
-    <string name="advance_title">ADVANCE</string>
+    <string name="advance_title">ADVANCED</string>
     <string name="intermediate_title">INTERMEDIATE</string>
     <string name="beginner_title">BEGINNER</string>
 
-    <string name="sign_in_text">Sign-in to save your progress</string>
+    <string name="sign_in_text">Sign in to save your progress</string>
     <string name="wps_text">Words Per Session</string>
     <string name="rate_title">Support Us</string>
     <string name="sound_text">Sound</string>
@@ -32,7 +32,10 @@
     <string name="sign_in">Sign in</string>
     <string name="pretrain_progress_text">PROGRESS %1$d/%2$d</string>
     <string name="new_words_learned">%1$d new words learned!</string>
-    <string name="words_were_reviewed">%1$d words were reviewed</string>
+    <plurals name="words_were_reviewed">
+        <item quantity="one">%1$d word was reviewed</item>
+        <item quantity="other">%1$d words were reviewed</item>
+    </plurals>
     <string name="word">Word</string>
     <string name="sentence_2">Yet this young man\'s frank appraisal was none of those.Yet this young man\'s frank appraisal was none of those.</string>
     <string name="premium">premium</string>
@@ -55,7 +58,8 @@
     <string name="products">Products</string>
     <string name="most_mistaken_word">Most mistaken word</string>
     <string name="learned_words">Learned words</string>
-    <string name="look_at_me_i_have_not_learned_any_words">Look at me! I have not learned any words</string>
+    <string name="look_at_me_i_have_not_learned_any_words">You haven\'t learned any words in this level yet.</string>
+    <string name="no_words_found">No words found</string>
     <string name="medium">medium</string>
     <string name="report_a_mistake">Report a mistake</string>
     <string name="product_name">Product Name</string>

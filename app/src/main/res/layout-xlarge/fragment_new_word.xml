@@ -29,6 +29,23 @@
         app:layout_constraintTop_toBottomOf="@+id/word_toolbar"
         app:layout_constraintEnd_toEndOf="parent" />
 
+    <TextView
+        android:id="@+id/no_search_results"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/keyline_4"
+        android:layout_marginEnd="@dimen/keyline_4"
+        android:fontFamily="@font/productreg"
+        android:gravity="center"
+        android:text="@string/no_words_found"
+        android:textColor="@color/secondary_text_color"
+        android:textSize="18sp"
+        android:visibility="gone"
+        app:layout_constraintBottom_toTopOf="@+id/bottom"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/word_toolbar" />
+
 
     <com.arlib.floatingsearchview.FloatingSearchView
         android:id="@+id/mSearch"
