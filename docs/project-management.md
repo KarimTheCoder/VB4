@@ -4,23 +4,22 @@ Crash and UI investigation board for Vocabulary Builder 4.7. Each finding from t
 
 **Device:** Pixel 4 (`flame`), Android 13  
 **Build tested:** `com.fortitude.apps.vocabularybuilder` 4.7 (67), free debug  
-**Last updated:** 2026-12-20
+**Last updated:** 2026-12-21
 
 ## Board
 
 | Status | Count |
 |---|---|
-| Open | 3 |
+| Open | 2 |
 | In progress | 0 |
 | Done | 44 |
 | Blocked | 1 |
-| Skipped | 6 |
+| Skipped | 7 |
 
 ### Open
 
 - [VB4-010](#vb4-010) Sign-in sync can crash on dirty Firebase data
 - [VB4-053](#vb4-053) Accessibility gaps: touch targets under 48 dp, missing/awkward `contentDescription`s, and icon-only bottom nav
-- [VB4-054](#vb4-054) Duplicate `downloadAudio(word)` call on `NewTrain` speaker click
 
 ### Blocked
 
@@ -34,6 +33,7 @@ Crash and UI investigation board for Vocabulary Builder 4.7. Each finding from t
 - [VB4-046](#vb4-046) Pretrain overwrites `isPremium()` visibility, shows dead `BUY` CTA advertising free dark mode, and has large empty void
 - [VB4-047](#vb4-047) Spanish translation toggle does not apply to Words, Learned, or Favorite lists
 - [VB4-049](#vb4-049) Profile layout inconsistencies (`Status` title, full-bleed green banner, unchecked day chip transition, oversized social tiles)
+- [VB4-054](#vb4-054) Duplicate `downloadAudio(word)` call on `NewTrain` speaker click
 
 ### Done
 
@@ -640,13 +640,16 @@ On Pixel 4 with the 02:22 build: Home showed `ADVANCED`. Settings showed the cor
 
 | Field | Value |
 |---|---|
-| Status | Open |
+| Status | Skipped |
 | Priority | P3 |
 | Type | Bug |
-| Device result | Found in source review during UI pass |
+| Device result | Skipped; unused Train header speaker left unchanged |
 
 **What happens**  
 `NewTrain.onClick()` calls `downloadAudio(word)` inside the `if (viewModel.showCycle < viewModel.FIVE_WORD_SIZE + 1)` branch (line 209) and then unconditionally calls `downloadAudio(word)` a second time at line 217, firing two downloads for one tap.
+
+**Skip**  
+The duplicate `downloadAudio()` sits on `trainSpeakerIcon`, which never appears. Card speakers stay the live pronunciation path.
 
 **Reproduce**  
 Tap `trainSpeakerIcon` during a `NewTrain` session.
