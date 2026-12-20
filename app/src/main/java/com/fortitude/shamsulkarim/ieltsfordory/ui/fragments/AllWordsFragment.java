@@ -107,6 +107,7 @@ public class AllWordsFragment extends Fragment
             }
             binding.wordSpinner.setVisibility(View.VISIBLE);
             updateSearchEmptyState("");
+            binding.mSearch.clearSearchFocus();
         });
 
         binding.mSearch.setOnFocusChangeListener(new FloatingSearchView.OnFocusChangeListener() {

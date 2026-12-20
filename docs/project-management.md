@@ -35,24 +35,17 @@ Defect counts exclude the verification passes in [Verification](#verification).
 
 | Status | Count |
 |---|---|
-| Open | 9 |
+| Open | 2 |
 | In progress | 0 |
 | Blocked | 1 |
-| Skipped | 7 |
-| Done | 27 |
+| Skipped | 8 |
+| Done | 33 |
 | Verification held | 17 |
 
 ### Needs attention
 
 - [VB4-010](#vb4-010) Sign-in sync can crash on dirty Firebase data
 - [VB4-053](#vb4-053) Accessibility gaps: touch targets under 48 dp, missing/awkward `contentDescription`s, and icon-only bottom nav
-- [VB4-055](#vb4-055) Practice first miss toast says `Wrong answer again`
-- [VB4-056](#vb4-056) Train quiz header drops Spanish while study cards and Practice quiz still show it
-- [VB4-057](#vb4-057) Learned search with no match leaves a blank list
-- [VB4-058](#vb4-058) Words search keeps the back arrow after the query is cleared
-- [VB4-059](#vb4-059) Train vocab dialog starts with every word unchecked
-- [VB4-060](#vb4-060) Train and Practice session progress bars are faint on the header
-- [VB4-061](#vb4-061) Settings Theme spinner leaves the dropdown open after a selection
 - [VB4-019](#vb4-019) Last-answer leave race during the 200 ms finish delay
 
 ### Skipped
@@ -64,6 +57,7 @@ Defect counts exclude the verification passes in [Verification](#verification).
 - [VB4-047](#vb4-047) Spanish translation toggle does not apply to Words, Learned, or Favorite lists
 - [VB4-049](#vb4-049) Profile layout inconsistencies (`Status` title, full-bleed green banner, unchecked day chip transition, oversized social tiles)
 - [VB4-054](#vb4-054) Duplicate `downloadAudio(word)` call on `NewTrain` speaker click
+- [VB4-060](#vb4-060) Train and Practice session progress bars are faint on the header
 
 ### Done
 
@@ -94,6 +88,12 @@ Defect counts exclude the verification passes in [Verification](#verification).
 - [VB4-050](#vb4-050) Train/Practice Finished stale `Correct!` toast overlap, typography mismatch, and `1 words were reviewed` pluralization bug
 - [VB4-051](#vb4-051) Settings visual polish (cyan checkboxes, spinner alignment, faint Privacy Policy, floating `SAVE`, missing back arrow/version)
 - [VB4-052](#vb4-052) UI copy typos, leaked placeholder usernames (`Doggo`/`Boo`), and vocabulary data defects
+- [VB4-055](#vb4-055) Practice first miss toast says `Wrong answer again`
+- [VB4-056](#vb4-056) Train quiz header drops Spanish while study cards and Practice quiz still show it
+- [VB4-057](#vb4-057) Learned search with no match leaves a blank list
+- [VB4-058](#vb4-058) Words search keeps the back arrow after the query is cleared
+- [VB4-059](#vb4-059) Train vocab dialog starts with every word unchecked
+- [VB4-061](#vb4-061) Settings Theme spinner leaves the dropdown open after a selection
 
 ---
 
@@ -154,202 +154,6 @@ Home bottom nav still shows unlabeled icons. Words and Learned list speaker/favo
 - `app/src/main/res/layout/reminder_days.xml`  
 - `app/src/main/res/layout/fragment_profile_fragment.xml`  
 - `app/src/main/res/layout/image_from_server.xml`
-
----
-
-### VB4-055
-
-**Practice first miss toast says `Wrong answer again`**
-
-| Field | Value |
-|---|---|
-| Status | Open |
-| Priority | P2 |
-| Type | Copy / Data |
-| Device result | Seen on Pixel 4, 2026-12-21 |
-
-**What happens**  
-On the first wrong Practice answer, the toast reads `Wrong answer again`. `PracticeViewModel` sets `lastMistake` to the current `quizCycle` on that first miss, then `Practice.showWrongAnswerFeedback()` treats `lastMistake == quizCycle` as a repeat miss. Train still shows `Wrong answer` on the first miss and `Wrong answer again` only after a second miss on the same question.
-
-**Reproduce**  
-Favorite or Learned Practice → tap a wrong definition on the first question.
-
-**Screenshots**  
-![Before: First Practice miss toast](images/ui-test-2026-12-21/07b_practice_wrong.png)
-
-**Files**  
-- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/practice/Practice.java`  
-- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/practice/PracticeViewModel.java`
-
----
-
-### VB4-056
-
-**Train quiz header drops Spanish while study cards and Practice quiz still show it**
-
-| Field | Value |
-|---|---|
-| Status | Open |
-| Priority | P2 |
-| Type | Bug |
-| Device result | Seen on Pixel 4, 2026-12-21 |
-
-**What happens**  
-With Spanish on, Train study cards show the Spanish word under the English word. After DONE on the vocab dialog, `NewTrain` sets `trainWord` to the English word only. Later quiz frames in `cycleQuiz()` and the miss path in `wrongAnswerAnimation()` also set the English word only. Practice quiz cards still show the Spanish line.
-
-**Reproduce**  
-Pretrain Spanish on → Train → finish study cards → DONE on the vocab dialog → inspect the quiz header. Miss a question and inspect the header again. Compare with Learned Practice.
-
-**Screenshots**  
-![Before: Train study header with Spanish](images/ui-test-2026-12-21/11_study_Abroad.png)  
-![Before: Train quiz header without Spanish](images/ui-test-2026-12-21/12_train_quiz.png)  
-![Before: Train miss header without Spanish](images/ui-test-2026-12-21/12_wrong_Abroad.png)  
-![Before: Practice quiz header still shows Spanish](images/ui-test-2026-12-21/08c_learned_practice.png)
-
-**Files**  
-- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/train/NewTrain.java`  
-- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/practice/Practice.java`
-
----
-
-### VB4-057
-
-**Learned search with no match leaves a blank list**
-
-| Field | Value |
-|---|---|
-| Status | Open |
-| Priority | P2 |
-| Type | UX |
-| Device result | Seen on Pixel 4, 2026-12-21 |
-
-**What happens**  
-Learned search for a word that is not in the learned list leaves a blank white list with the keyboard up. Words search with no match shows `No words found`. `LearnedFragment` filters the adapter and has no empty-state label.
-
-**Reproduce**  
-Learned → Beginner → search `Characteristic` when that word is not learned.
-
-**Screenshots**  
-![Before: Learned search with no match and a blank list](images/ui-test-2026-12-21/30c_learned_characteristic.png)  
-![Before: Words search empty state](images/ui-test-2026-12-21/03f_words_search_empty.png)
-
-**Files**  
-- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/fragments/LearnedFragment.java`  
-- `app/src/main/res/layout/fragment_learned_words.xml`  
-- `app/src/main/res/layout-small/fragment_learned_words.xml`  
-- `app/src/main/res/layout-normal/fragment_learned_words.xml`  
-- `app/src/main/res/layout-large/fragment_learned_words.xml`  
-- `app/src/main/res/layout-xlarge/fragment_learned_words.xml`
-
----
-
-### VB4-058
-
-**Words search keeps the back arrow after the query is cleared**
-
-| Field | Value |
-|---|---|
-| Status | Open |
-| Priority | P3 |
-| Type | UX |
-| Device result | Seen on Pixel 4, 2026-12-21 |
-
-**What happens**  
-After a Words query is cleared, the Beginner list returns, but the search bar still shows the back arrow and stays in search mode until search is closed. Closing search restores the normal `Search...` bar and spinner.
-
-**Reproduce**  
-Words → Search → type `ab` → clear the query → inspect the search bar. Then close search.
-
-**Screenshots**  
-![Before: Words search after clear, back arrow still visible](images/ui-test-2026-12-21/03g_words_after_search.png)  
-![Before: Words search closed, normal bar restored](images/ui-test-2026-12-21/03h_words_search_closed.png)
-
-**Files**  
-- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/fragments/AllWordsFragment.java`
-
----
-
-### VB4-059
-
-**Train vocab dialog starts with every word unchecked**
-
-| Field | Value |
-|---|---|
-| Status | Open |
-| Priority | P2 |
-| Type | UX |
-| Device result | Seen on Pixel 4, 2026-12-21 |
-
-**What happens**  
-After the last study card, Train asks `Which vocabularies do you want to test?` with every item unchecked. `NewTrain.whichVocabularyToTest()` fills `checkedItems` with `false`. DONE with no checks skips the quiz and still marks the session words learned.
-
-**Reproduce**  
-Start a Beginner Train session, finish the study cards, and inspect the vocab dialog before tapping DONE.
-
-**Screenshots**  
-![Before: Vocab dialog with unchecked words](images/ui-test-2026-12-21/29d_after_particular.png)
-
-**Files**  
-- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/train/NewTrain.java`
-
----
-
-### VB4-060
-
-**Train and Practice session progress bars are faint on the header**
-
-| Field | Value |
-|---|---|
-| Status | Open |
-| Priority | P3 |
-| Type | UI polish |
-| Device result | Seen on Pixel 4, 2026-12-21 |
-
-**What happens**  
-Train and Practice use a white `RoundCornerProgressBar` on the purple or red header. The track is `0x33FFFFFF`, so at the start of a session the bar reads as a pale pill and is hard to see. Home `PieView` rings stay on [VB4-041](#vb4-041).
-
-**Reproduce**  
-Open a Train study card, a Train quiz card, and a Practice quiz card, then inspect the bar above the word card.
-
-**Screenshots**  
-![Before: Train study card with faint progress bar](images/ui-test-2026-12-21/11_study_Abroad.png)  
-![Before: Train quiz with faint progress bar](images/ui-test-2026-12-21/12_train_quiz.png)  
-![Before: Practice quiz with faint progress bar](images/ui-test-2026-12-21/07e_practice_q2.png)
-
-**Files**  
-- `app/src/main/res/layout/activity_new_train.xml`  
-- `app/src/main/res/layout-normal/activity_new_train.xml`  
-- `app/src/main/res/layout-large/activity_new_train.xml`  
-- `app/src/main/res/layout-xlarge/activity_new_train.xml`  
-- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/train/NewTrain.java`  
-- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/practice/Practice.java`
-
----
-
-### VB4-061
-
-**Settings Theme spinner leaves the dropdown open after a selection**
-
-| Field | Value |
-|---|---|
-| Status | Open |
-| Priority | P3 |
-| Type | UI polish |
-| Device result | Seen on Pixel 4, 2026-12-21 |
-
-**What happens**  
-Choosing `Day` or `Night` updates the Theme spinner value and can leave the dropdown open over Words Per Session until SAVE. Theme still applies after SAVE.
-
-**Reproduce**  
-Settings → Theme → Day or Night → inspect the spinner before SAVE.
-
-**Screenshots**  
-![Before: Theme dropdown open on first tap](images/ui-test-2026-12-21/21_settings_night.png)  
-![Before: Theme dropdown still open after Day was selected](images/ui-test-2026-12-21/26c_theme_day_selected.png)
-
-**Files**  
-- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/viewmodel/SettingActivity.java`  
-- `app/src/main/res/layout/activity_new_setting.xml`
 
 ---
 
@@ -603,6 +407,41 @@ The duplicate `downloadAudio()` sits on `trainSpeakerIcon`, which never appears.
 
 **Files**  
 - `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/train/NewTrain.java`
+
+---
+
+### VB4-060
+
+**Train and Practice session progress bars are faint on the header**
+
+| Field | Value |
+|---|---|
+| Status | Skipped |
+| Priority | P3 |
+| Type | UI polish |
+| Device result | Skipped; faint `0x33FFFFFF` track left as current Train and Practice behavior |
+
+**What happens**  
+Train and Practice use a white `RoundCornerProgressBar` on the purple or red header. The track is `0x33FFFFFF`, so at the start of a session the bar reads as a pale pill and is hard to see. Home `PieView` rings stay on [VB4-041](#vb4-041).
+
+**Reproduce**  
+Open a Train study card, a Train quiz card, and a Practice quiz card, then inspect the bar above the word card.
+
+**Skip**  
+This ticket is not treated as an issue. The Train and Practice session progress bars stay as current behavior.
+
+**Screenshots**  
+![Before: Train study card with faint progress bar](images/ui-test-2026-12-21/11_study_Abroad.png)  
+![Before: Train quiz with faint progress bar](images/ui-test-2026-12-21/12_train_quiz.png)  
+![Before: Practice quiz with faint progress bar](images/ui-test-2026-12-21/07e_practice_q2.png)
+
+**Files**  
+- `app/src/main/res/layout/activity_new_train.xml`  
+- `app/src/main/res/layout-normal/activity_new_train.xml`  
+- `app/src/main/res/layout-large/activity_new_train.xml`  
+- `app/src/main/res/layout-xlarge/activity_new_train.xml`  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/train/NewTrain.java`  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/practice/Practice.java`
 
 ---
 
@@ -1517,6 +1356,252 @@ Settings still shows `Doggo`. Practice leave still asks `Do you want to leave th
 - `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/practice/Practice.java`  
 - `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/practice/PracticeFinished.java`  
 - `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/train/PretrainActivity.java`
+
+---
+
+### VB4-055
+
+**Practice first miss toast says `Wrong answer again`**
+
+| Field | Value |
+|---|---|
+| Status | Done |
+| Priority | P2 |
+| Type | Copy / Data |
+| Device result | Fixed and retested on Pixel 4 |
+
+**What happens**  
+On the first wrong Practice answer, the toast reads `Wrong answer again`. `PracticeViewModel` sets `lastMistake` to the current `quizCycle` on that first miss, then `Practice.showWrongAnswerFeedback()` treats `lastMistake == quizCycle` as a repeat miss. Train still shows `Wrong answer` on the first miss and `Wrong answer again` only after a second miss on the same question.
+
+**Reproduce**  
+Favorite or Learned Practice → tap a wrong definition on the first question.
+
+**Fix**  
+Practice now records whether the miss is a repeat before writing `lastMistake`. The toast uses that `repeatMiss` flag: first miss shows `Wrong answer` or `Oh no! Wrong answer`, and a second miss on the same question shows `Wrong answer again`.
+
+**Retest**  
+On Pixel 4 with the 01:47 build: Learned Beginner Practice first miss on Defense showed `Wrong answer` and opened the definition card. A second miss on Defense showed `Wrong answer again`. After a correct Defense answer, the first miss on Impact showed `Wrong answer`. Back → LEAVE returned Home. Logcat had no crash.
+
+**Screenshots**  
+![Before: First Practice miss toast](images/ui-test-2026-12-21/07b_practice_wrong.png)  
+![Retest: First Defense miss shows Wrong answer](images/ui-test-2026-12-21/055_q1_first_miss.png)  
+![Retest: Second Defense miss shows Wrong answer again](images/ui-test-2026-12-21/055_q1_second_miss.png)  
+![Retest: First Impact miss shows Wrong answer](images/ui-test-2026-12-21/055_q2_first_miss.png)
+
+**Files**  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/practice/Practice.java`  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/practice/PracticeViewModel.java`  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/practice/PracticeUiState.java`
+
+---
+
+### VB4-056
+
+**Train quiz header drops Spanish while study cards and Practice quiz still show it**
+
+| Field | Value |
+|---|---|
+| Status | Done |
+| Priority | P2 |
+| Type | Bug |
+| Device result | Fixed and retested on Pixel 4 |
+
+**What happens**  
+With Spanish on, Train study cards show the Spanish word under the English word. After DONE on the vocab dialog, `NewTrain` sets `trainWord` to the English word only. Later quiz frames in `cycleQuiz()` and the miss path in `wrongAnswerAnimation()` also set the English word only. Practice quiz cards still show the Spanish line.
+
+**Product rule**  
+Quiz question headers stay English-only in Train and Practice. Study cards still show Spanish. After a miss, the definition card still shows Spanish.
+
+**Reproduce**  
+Pretrain Spanish on → Train → finish study cards → DONE on the vocab dialog → inspect the quiz header. Miss a question and inspect the header again. Compare with Learned Practice.
+
+**Fix**  
+Practice quiz headers now show the English word only. Train quiz headers stay English-only, and the unused Spanish quiz-header bind in `toNextWord()` was removed. Study cards and miss definition cards are unchanged.
+
+**Retest**  
+On Pixel 4 with the 01:58 build and Spanish on: Train study card showed `Characteristic` / `Característica`. Train quiz headers showed `Characteristic` and later `Particular` with no Spanish line. A Characteristic miss kept the English header and still showed Spanish on the definition card. Learned Beginner Practice quiz headers showed `Defense` and later `Impact` with no Spanish line. A Defense miss kept the English header and still showed Spanish on the definition card. Back → LEAVE returned Home. Logcat had no crash.
+
+**Screenshots**  
+![Before: Train study header with Spanish](images/ui-test-2026-12-21/11_study_Abroad.png)  
+![Before: Train quiz header without Spanish](images/ui-test-2026-12-21/12_train_quiz.png)  
+![Before: Train miss header without Spanish](images/ui-test-2026-12-21/12_wrong_Abroad.png)  
+![Before: Practice quiz header still shows Spanish](images/ui-test-2026-12-21/08c_learned_practice.png)  
+![Retest: Train study header still shows Spanish](images/ui-test-2026-12-21/056_train_study.png)  
+![Retest: Train quiz header is English-only](images/ui-test-2026-12-21/056_train_quiz.png)  
+![Retest: Train miss card keeps Spanish on the definition](images/ui-test-2026-12-21/056_train_miss.png)  
+![Retest: Later Train quiz header stays English-only](images/ui-test-2026-12-21/056_train_quiz_next.png)  
+![Retest: Practice quiz header is English-only](images/ui-test-2026-12-21/056_practice_quiz.png)  
+![Retest: Practice miss card keeps Spanish on the definition](images/ui-test-2026-12-21/056_practice_miss.png)  
+![Retest: Later Practice quiz header stays English-only](images/ui-test-2026-12-21/056_practice_quiz_next.png)
+
+**Files**  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/train/NewTrain.java`  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/practice/Practice.java`
+
+---
+
+### VB4-057
+
+**Learned search with no match leaves a blank list**
+
+| Field | Value |
+|---|---|
+| Status | Done |
+| Priority | P2 |
+| Type | UX |
+| Device result | Fixed and retested on Pixel 4 |
+
+**What happens**  
+Learned search for a word that is not in the learned list leaves a blank white list with the keyboard up. Words search with no match shows `No words found`. `LearnedFragment` filters the adapter and has no empty-state label.
+
+**Reproduce**  
+Learned → Beginner → search `Characteristic` when that word is not learned.
+
+**Fix**  
+Learned search now shows a centered `No words found` label when a non-empty query has zero matches. The rabbit / `START LEARNING` state is unchanged when a level has no learned words.
+
+**Retest**  
+On Pixel 4 with the 02:23 build: Learned Beginner search `Characteristic` showed `No words found`. Search `Defense` showed the Defense card. Clearing the query restored the Beginner list. Intermediate still showed the rabbit, `You haven't learned any words in this level yet.`, and `START LEARNING`, including while searching `Characteristic`. Logcat had no crash.
+
+**Screenshots**  
+![Before: Learned search with no match and a blank list](images/ui-test-2026-12-21/30c_learned_characteristic.png)  
+![Before: Words search empty state](images/ui-test-2026-12-21/03f_words_search_empty.png)  
+![Retest: Learned search Characteristic shows No words found](images/ui-test-2026-12-21/057_search_empty.png)  
+![Retest: Learned search Defense shows the matching card](images/ui-test-2026-12-21/057_search_defense.png)  
+![Retest: Clearing Learned search restores the Beginner list](images/ui-test-2026-12-21/057_search_cleared.png)  
+![Retest: Intermediate still shows the rabbit empty state](images/ui-test-2026-12-21/057_intermediate_empty.png)
+
+**Files**  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/fragments/LearnedFragment.java`  
+- `app/src/main/res/layout/fragment_learned_words.xml`  
+- `app/src/main/res/layout-small/fragment_learned_words.xml`  
+- `app/src/main/res/layout-normal/fragment_learned_words.xml`  
+- `app/src/main/res/layout-large/fragment_learned_words.xml`  
+- `app/src/main/res/layout-xlarge/fragment_learned_words.xml`
+
+---
+
+### VB4-058
+
+**Words search keeps the back arrow after the query is cleared**
+
+| Field | Value |
+|---|---|
+| Status | Done |
+| Priority | P3 |
+| Type | UX |
+| Device result | Fixed and retested on Pixel 4 |
+
+**What happens**  
+After a Words query is cleared, the Beginner list returns, but the search bar still shows the back arrow and stays in search mode until search is closed. Closing search restores the normal `Search...` bar and spinner.
+
+**Reproduce**  
+Words → Search → type `ab` → clear the query → inspect the search bar. Then close search.
+
+**Fix**  
+Clearing a Words query now closes search. The back arrow hides, and the normal `Search...` bar and spinner return. A remaining query still keeps search open.
+
+**Retest**  
+On Pixel 4 with the 02:31 build: Words search `ab` showed matching cards. Clearing `ab` hid the back arrow and restored `Search...` and the Beginner spinner. Search `absolutelylongquerytext` showed `No words found`. After keyboard dismiss, the back arrow, clear button, and full query stayed visible. Clearing that query again restored the closed search bar and Beginner list. Logcat had no crash.
+
+**Screenshots**  
+![Before: Words search after clear, back arrow still visible](images/ui-test-2026-12-21/03g_words_after_search.png)  
+![Before: Words search closed, normal bar restored](images/ui-test-2026-12-21/03h_words_search_closed.png)  
+![Retest: Words search ab shows matching cards](images/ui-test-2026-12-21/058_search_ab.png)  
+![Retest: Clearing ab restores the closed Search bar](images/ui-test-2026-12-21/058_after_clear.png)  
+![Retest: Remaining query stays open after keyboard dismiss](images/ui-test-2026-12-21/058_query_kept_open.png)  
+![Retest: Clearing the long query restores the closed Search bar](images/ui-test-2026-12-21/058_clear_long_query.png)
+
+**Files**  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/fragments/AllWordsFragment.java`
+
+---
+
+### VB4-059
+
+**Train vocab dialog starts with every word unchecked**
+
+| Field | Value |
+|---|---|
+| Status | Done |
+| Priority | P2 |
+| Type | UX |
+| Device result | Fixed and retested on Pixel 4 |
+
+**What happens**  
+After the last study card, Train asks `Which vocabularies do you want to test?` with every item unchecked. `NewTrain.whichVocabularyToTest()` fills `checkedItems` with `false`. DONE with no checks skips the quiz and still marks the session words learned.
+
+**Product rule**  
+The Train vocab dialog opens with every studied word checked. The user unchecks words to skip. DONE with no checks still skips the quiz and still marks the session words learned.
+
+**Reproduce**  
+Start a Beginner Train session, finish the study cards, and inspect the vocab dialog before tapping DONE.
+
+**Fix**  
+`NewTrain.whichVocabularyToTest()` now sets every `checkedItems` entry to `true`. DONE still quizzes the checked subset. Empty DONE still restores the session words, marks them learned, and opens Train Finished.
+
+**Retest**  
+On Pixel 4 with the 02:47 build: after Characteristic, Particular, and Reputation, the vocab dialog opened with all three words checked. Unchecking Particular and tapping DONE started a quiz of Characteristic, then Reputation, then Characteristic again. Particular did not appear. Leaving that quiz kept Beginner at 9/423. A second session opened the dialog fully checked again. Unchecking all three words and tapping DONE skipped the quiz and opened Session Completed with 3 new words learned. Beginner progress moved to 12/423, and Characteristic, Particular, and Reputation appeared on Learned. Logcat had no crash.
+
+**Screenshots**  
+![Before: Vocab dialog with unchecked words](images/ui-test-2026-12-21/29d_after_particular.png)  
+![Retest: Vocab dialog opens with every word checked](images/ui-test-2026-12-21/059_dialog_all_checked.png)  
+![Retest: Particular unchecked before subset DONE](images/ui-test-2026-12-21/059_particular_unchecked.png)  
+![Retest: Subset quiz starts on Characteristic](images/ui-test-2026-12-21/059_subset_q1_characteristic.png)  
+![Retest: Subset quiz next word is Reputation](images/ui-test-2026-12-21/059_subset_q2_reputation.png)  
+![Retest: Subset quiz returns to Characteristic](images/ui-test-2026-12-21/059_subset_q3_characteristic.png)  
+![Retest: All three words unchecked](images/ui-test-2026-12-21/059_all_unchecked.png)  
+![Retest: Empty DONE opens Session Completed](images/ui-test-2026-12-21/059_empty_done_finished.png)  
+![Retest: Beginner progress is 12/423](images/ui-test-2026-12-21/059_progress_12.png)  
+![Retest: Characteristic is on Learned](images/ui-test-2026-12-21/059_learned_characteristic.png)  
+![Retest: Particular is on Learned](images/ui-test-2026-12-21/059_learned_particular.png)  
+![Retest: Reputation is on Learned](images/ui-test-2026-12-21/059_learned_reputation.png)
+
+**Files**  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/train/NewTrain.java`
+
+---
+
+### VB4-061
+
+**Settings Theme spinner leaves the dropdown open after a selection**
+
+| Field | Value |
+|---|---|
+| Status | Done |
+| Priority | P3 |
+| Type | UI polish |
+| Device result | Fixed and retested on Pixel 4 |
+
+**What happens**  
+Choosing `Day` or `Night` updates the Theme spinner value and can leave the dropdown open over Words Per Session until SAVE. Theme still applies after SAVE.
+
+**Product rule**  
+Day, Night, and Follow System still apply immediately. After a choice, the Theme dropdown closes. SAVE still leaves Settings.
+
+**Reproduce**  
+Settings → Theme → Day or Night → inspect the spinner before SAVE.
+
+**Fix**  
+`SettingActivity` ignores a Theme selection that already matches the saved value. A new choice is saved first, then `AppCompatDelegate.setDefaultNightMode()` runs on the next UI turn so the spinner popup can close before Settings recreates.
+
+**Retest**  
+On Pixel 4 with the 03:05 build: Theme opened with Day, Night, and Follow System. Choosing Night closed the dropdown, set Theme to Night, and turned Settings dark. Choosing Day closed the dropdown and turned Settings light. Choosing Follow System closed the dropdown and left Settings light, matching the phone. Words Per Session still opened and closed, and the value stayed 3. After restoring Day, SAVE returned Home in light mode. Reopening Settings still showed Day. Logcat had no crash.
+
+**Screenshots**  
+![Before: Theme dropdown open on first tap](images/ui-test-2026-12-21/21_settings_night.png)  
+![Before: Theme dropdown still open after Day was selected](images/ui-test-2026-12-21/26c_theme_day_selected.png)  
+![Retest: Theme dropdown open](images/ui-test-2026-12-21/061_theme_dropdown.png)  
+![Retest: Night selected and dropdown closed](images/ui-test-2026-12-21/061_after_night.png)  
+![Retest: Day selected and dropdown closed](images/ui-test-2026-12-21/061_after_day.png)  
+![Retest: Follow System selected and dropdown closed](images/ui-test-2026-12-21/061_after_follow_system.png)  
+![Retest: Words Per Session dropdown open](images/ui-test-2026-12-21/061_wps_dropdown.png)  
+![Retest: Words Per Session dropdown closed](images/ui-test-2026-12-21/061_wps_closed.png)  
+![Retest: Home after SAVE](images/ui-test-2026-12-21/061_after_save_home.png)  
+![Retest: Settings still on Day after SAVE](images/ui-test-2026-12-21/061_theme_persisted_day.png)
+
+**Files**  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/viewmodel/SettingActivity.java`
 
 ---
 
