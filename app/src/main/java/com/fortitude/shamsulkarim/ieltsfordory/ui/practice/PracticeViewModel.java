@@ -70,6 +70,7 @@ public class PracticeViewModel extends AndroidViewModel {
             currentState.quizCycle = 0;
             currentState.mistakes = 0;
             currentState.lastMistake = 13;
+            currentState.repeatMiss = false;
             currentState.IsWrongAnswer = true;
             currentState.isTimerRunning = false;
             currentState.alreadyclicked = true;
@@ -232,7 +233,8 @@ public class PracticeViewModel extends AndroidViewModel {
             updateState(s -> {
                 s.lastAnswerStatus = 2; // Wrong
                 s.mistakes++;
-                if (s.lastMistake != s.quizCycle) {
+                s.repeatMiss = s.lastMistake == s.quizCycle;
+                if (!s.repeatMiss) {
                     s.lastMistake = s.quizCycle;
                 }
                 s.IsWrongAnswer = false;

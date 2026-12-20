@@ -202,15 +202,30 @@ public class LearnedFragment extends Fragment
                 return;
             }
             binding.wordSpinner.setVisibility(View.VISIBLE);
+            updateSearchEmptyState("");
         });
 
         binding.mSearch.setOnQueryChangeListener((oldQuery, newQuery) -> {
             if (binding == null || adapter == null) {
                 return;
             }
-            adapter.getFilter().filter(newQuery);
+            adapter.getFilter().filter(newQuery, count -> {
+                if (binding == null || adapter == null) {
+                    return;
+                }
+                updateSearchEmptyState(newQuery);
+            });
             binding.wordSpinner.setVisibility(View.INVISIBLE);
         });
+    }
+
+    private void updateSearchEmptyState(String query) {
+        if (binding == null || adapter == null) {
+            return;
+        }
+        boolean showEmpty = query != null && !query.isEmpty() && adapter.getItemCount() == 0
+                && words.size() > 0;
+        binding.noSearchResults.setVisibility(showEmpty ? View.VISIBLE : View.GONE);
     }
 
     /// setup fab
@@ -307,6 +322,7 @@ public class LearnedFragment extends Fragment
                 words.clear();
                 words.addAll(loaded);
                 adapter.notifyDataSetChanged();
+                binding.noSearchResults.setVisibility(View.GONE);
                 if (words.size() <= 0) {
                     binding.havenotlearned.setVisibility(View.VISIBLE);
                     binding.noLearnedImage.setVisibility(View.VISIBLE);

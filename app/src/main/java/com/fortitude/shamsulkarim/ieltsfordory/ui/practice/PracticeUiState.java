@@ -9,6 +9,7 @@ public class PracticeUiState {
     public int quizCycle = 0;
     public int mistakes = 0;
     public int lastMistake = 13;
+    public boolean repeatMiss = false;
     public boolean IsWrongAnswer = true;
     public boolean isTimerRunning = false;
     public boolean alreadyclicked = true;

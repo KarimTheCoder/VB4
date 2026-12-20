@@ -176,28 +176,7 @@ public class NewTrain extends AppCompatActivity
                 binding.trainSpeakerIcon.setVisibility(View.INVISIBLE);
 
                 if (!viewModel.fiveWords.isEmpty()) {
-
-                    if (viewModel.getSecondLanguage().equalsIgnoreCase("spanish")) {
-                        String combineBothLanguage = viewModel.fiveWords.get(viewModel.quizCycle).getWord() + "\n"
-                                + viewModel.fiveWords.get(viewModel.quizCycle).getWordSL();
-                        final ForegroundColorSpan lowColor = new ForegroundColorSpan(
-                                getColor(R.color.secondary_text_color));
-                        SpannableStringBuilder spanWord = new SpannableStringBuilder(combineBothLanguage);
-                        spanWord.setSpan(lowColor, viewModel.fiveWords.get(viewModel.quizCycle).getWord().length(),
-                                1 + viewModel.fiveWords.get(viewModel.quizCycle).getWordSL().length()
-                                        + viewModel.fiveWords.get(viewModel.quizCycle).getWord().length(),
-                                Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
-                        spanWord.setSpan(new RelativeSizeSpan(0.4f),
-                                viewModel.fiveWords.get(viewModel.quizCycle).getWord().length(),
-                                1 + viewModel.fiveWords.get(viewModel.quizCycle).getWordSL().length()
-                                        + viewModel.fiveWords.get(viewModel.quizCycle).getWord().length(),
-                                Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
-                        binding.trainWord.setText(spanWord);
-
-                    } else {
-                        binding.trainWord.setText(viewModel.fiveWords.get(viewModel.quizCycle).getWord());
-                    }
-
+                    binding.trainWord.setText(viewModel.fiveWords.get(viewModel.quizCycle).getWord());
                 }
 
                 quizWords(viewModel.quizCycle, view);
@@ -692,7 +671,7 @@ public class NewTrain extends AppCompatActivity
         for (int i = 0; i < viewModel.fiveWords.size(); i++) {
 
             items[i] = viewModel.fiveWords.get(i).getWord();
-            checkedItems[i] = false;
+            checkedItems[i] = true;
 
         }
 

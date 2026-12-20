@@ -118,7 +118,11 @@ public class Practice extends AppCompatActivity
 
         // Update Word Text and Options
         if (state.currentWord != null) {
-            updateWordText(state.currentWord);
+            if (state.showCycle < viewModel.getFiveWordSize()) {
+                updateWordText(state.currentWord);
+            } else {
+                binding.trainWord.setText(state.currentWord.getWord());
+            }
         }
 
         if (!state.currentOptions.isEmpty()) {
@@ -389,7 +393,7 @@ public class Practice extends AppCompatActivity
     private void showWrongAnswerFeedback(PracticeUiState state) {
         DefExamAnimation();
 
-        if (state.lastMistake == state.quizCycle) {
+        if (state.repeatMiss) {
             Toast.makeText(this, "Wrong answer again", Toast.LENGTH_LONG).show();
         } else {
             if (state.mistakes <= 3) {

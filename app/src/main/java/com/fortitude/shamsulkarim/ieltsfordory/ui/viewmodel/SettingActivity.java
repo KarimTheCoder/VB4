@@ -149,13 +149,25 @@ public class SettingActivity extends AppCompatActivity implements SignInAndSyncC
     }
 
     private void handleThemeSelection(int i) {
+        if (i == prefs.getDarkMode()) {
+            return;
+        }
+
+        viewModel.setDarkMode(i);
+        binding.themeSpinner.post(() -> applyNightMode(i));
+    }
+
+    private void applyNightMode(int i) {
+        if (isFinishing() || isDestroyed()) {
+            return;
+        }
+
         if (i == 0)
             AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO);
         else if (i == 1)
             AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES);
         else
             AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM);
-        viewModel.setDarkMode(i);
     }
 
     private void setupObservers() {
