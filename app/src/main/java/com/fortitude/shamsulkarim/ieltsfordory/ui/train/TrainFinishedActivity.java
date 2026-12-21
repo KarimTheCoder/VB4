@@ -122,19 +122,19 @@ public class TrainFinishedActivity extends AppCompatActivity {
 
     private void gettingLearnedWords() {
         if (level.equalsIgnoreCase("beginner")) {
-            loadLearnedWords(justLearnedDatabaseBeginner.getData(), "");
+            loadLearnedWords(justLearnedDatabaseBeginner.getData());
         }
 
         if (level.equalsIgnoreCase("intermediate")) {
-            loadLearnedWords(justLearnedDatabaseIntermediate.getData(), "True");
+            loadLearnedWords(justLearnedDatabaseIntermediate.getData());
         }
 
         if (level.equalsIgnoreCase("advance")) {
-            loadLearnedWords(justLearnedDatabaseAdvance.getData(), "");
+            loadLearnedWords(justLearnedDatabaseAdvance.getData());
         }
     }
 
-    private void loadLearnedWords(Cursor cursor, String learnedState) {
+    private void loadLearnedWords(Cursor cursor) {
         int newLearnedWordCountInt = 0;
         try {
             while (cursor.moveToNext()) {
@@ -144,6 +144,7 @@ public class TrainFinishedActivity extends AppCompatActivity {
                 }
 
                 newLearnedWordCountInt++;
+                String learnedState = resolveInitialLearnedState(cursor.getString(11));
                 Word word = new Word(emptyIfNull(cursor.getString(2)), "", "", "", "", "", "", "",
                         emptyIfNull(cursor.getString(10)), position, learnedState,
                         emptyIfNull(cursor.getString(12)));
@@ -157,6 +158,7 @@ public class TrainFinishedActivity extends AppCompatActivity {
 
                     mostMistakenWord = word;
                     binding.trainFinishedWord.setText(mostMistakenWord.getWord());
+                    binding.trainFinishedUnlearn.setText(unlearnButtonLabel(mostMistakenWord.isLearned));
 
                     if ("true".equalsIgnoreCase(mostMistakenWord.isFavorite)) {
                         binding.trainFinishedFavorite.setIconResource(R.drawable.ic_favorite_icon_active);
@@ -168,6 +170,21 @@ public class TrainFinishedActivity extends AppCompatActivity {
         }
         binding.trainFinishedNewLearnedWordCountText
                 .setText(getString(R.string.new_words_learned, newLearnedWordCountInt));
+    }
+
+    public static String resolveInitialLearnedState(String storedLearned) {
+        if (storedLearned != null && "false".equalsIgnoreCase(storedLearned.trim())) {
+            return "false";
+        }
+        return "true";
+    }
+
+    public static String toggleLearnedState(String currentLearned) {
+        return "true".equalsIgnoreCase(currentLearned) ? "false" : "true";
+    }
+
+    public static String unlearnButtonLabel(String learnedState) {
+        return "true".equalsIgnoreCase(learnedState) ? "Unlearn" : "Learn";
     }
 
     private Integer parsePosition(String value) {
@@ -243,55 +260,32 @@ public class TrainFinishedActivity extends AppCompatActivity {
     }
 
     private void setUnlearn() {
-        if (mostMistakenWord == null) {
+        if (mostMistakenWord == null || mostMistakenWord.vocabularyType == null) {
             return;
         }
+        String nextState = toggleLearnedState(mostMistakenWord.isLearned);
         if (mostMistakenWord.vocabularyType.equalsIgnoreCase("IELTS")) {
-            if (isTrue(mostMistakenWord.isLearned)) {
-                mostMistakenWord.setIsLearned("false");
-                repository.updateIELTSLearnState(mostMistakenWord.position + "", "false");
-                binding.trainFinishedUnlearn.setText("Learn");
-            } else {
-                mostMistakenWord.setIsLearned("true");
-                binding.trainFinishedUnlearn.setText("Unlearn");
-                repository.updateIELTSLearnState(mostMistakenWord.position + "", "true");
-            }
+            mostMistakenWord.setIsLearned(nextState);
+            repository.updateIELTSLearnState(mostMistakenWord.position + "", nextState);
+            binding.trainFinishedUnlearn.setText(unlearnButtonLabel(nextState));
         }
 
         if (mostMistakenWord.vocabularyType.equalsIgnoreCase("TOEFL")) {
-            if (isTrue(mostMistakenWord.isLearned)) {
-                mostMistakenWord.setIsLearned("false");
-                binding.trainFinishedUnlearn.setText("Learn");
-                repository.updateTOEFLLearnState(mostMistakenWord.position + "", "false");
-            } else {
-                mostMistakenWord.setIsLearned("true");
-                binding.trainFinishedUnlearn.setText("Unlearn");
-                repository.updateTOEFLLearnState(mostMistakenWord.position + "", "true");
-            }
+            mostMistakenWord.setIsLearned(nextState);
+            repository.updateTOEFLLearnState(mostMistakenWord.position + "", nextState);
+            binding.trainFinishedUnlearn.setText(unlearnButtonLabel(nextState));
         }
 
         if (mostMistakenWord.vocabularyType.equalsIgnoreCase("SAT")) {
-            if (isTrue(mostMistakenWord.isLearned)) {
-                mostMistakenWord.setIsLearned("false");
-                repository.updateSATLearnState(mostMistakenWord.position + "", "false");
-                binding.trainFinishedUnlearn.setText("Learn");
-            } else {
-                mostMistakenWord.setIsLearned("true");
-                binding.trainFinishedUnlearn.setText("Unlearn");
-                repository.updateSATLearnState(mostMistakenWord.position + "", "true");
-            }
+            mostMistakenWord.setIsLearned(nextState);
+            repository.updateSATLearnState(mostMistakenWord.position + "", nextState);
+            binding.trainFinishedUnlearn.setText(unlearnButtonLabel(nextState));
         }
 
         if (mostMistakenWord.vocabularyType.equalsIgnoreCase("GRE")) {
-            if (isTrue(mostMistakenWord.isLearned)) {
-                mostMistakenWord.setIsLearned("false");
-                binding.trainFinishedUnlearn.setText("Learn");
-                repository.updateGRELearnState(mostMistakenWord.position + "", "false");
-            } else {
-                mostMistakenWord.setIsLearned("true");
-                binding.trainFinishedUnlearn.setText("Unlearn");
-                repository.updateGRELearnState(mostMistakenWord.position + "", "true");
-            }
+            mostMistakenWord.setIsLearned(nextState);
+            repository.updateGRELearnState(mostMistakenWord.position + "", nextState);
+            binding.trainFinishedUnlearn.setText(unlearnButtonLabel(nextState));
         }
     }
 

@@ -35,17 +35,20 @@ Defect counts exclude the verification passes in [Verification](#verification).
 
 | Status | Count |
 |---|---|
-| Open | 2 |
+| Open | 5 |
 | In progress | 0 |
 | Blocked | 1 |
 | Skipped | 8 |
-| Done | 33 |
+| Done | 34 |
 | Verification held | 17 |
 
 ### Needs attention
 
 - [VB4-010](#vb4-010) Sign-in sync can crash on dirty Firebase data
 - [VB4-053](#vb4-053) Accessibility gaps: touch targets under 48 dp, missing/awkward `contentDescription`s, and icon-only bottom nav
+- [VB4-063](#vb4-063) `MainActivity` recreates to `HomeFragment` while bottom nav highlights `Profile` after Theme change
+- [VB4-064](#vb4-064) Espresso UI tests (`FavoriteTest`, `UserFlowTest`, `pro.UserFlowTest`) fail on stale `childAtPosition` view matchers
+- [VB4-065](#vb4-065) `SettingViewModelInstrumentedTest` fails all 3 tests calling `LiveData.setValue` on a background thread
 - [VB4-019](#vb4-019) Last-answer leave race during the 200 ms finish delay
 
 ### Skipped
@@ -94,6 +97,7 @@ Defect counts exclude the verification passes in [Verification](#verification).
 - [VB4-058](#vb4-058) Words search keeps the back arrow after the query is cleared
 - [VB4-059](#vb4-059) Train vocab dialog starts with every word unchecked
 - [VB4-061](#vb4-061) Settings Theme spinner leaves the dropdown open after a selection
+- [VB4-062](#vb4-062) TrainFinishedActivity `UNLEARN` silently fails on the first tap for Beginner and Advanced
 
 ---
 
@@ -154,6 +158,81 @@ Home bottom nav still shows unlabeled icons. Words and Learned list speaker/favo
 - `app/src/main/res/layout/reminder_days.xml`  
 - `app/src/main/res/layout/fragment_profile_fragment.xml`  
 - `app/src/main/res/layout/image_from_server.xml`
+
+---
+
+### VB4-063
+
+**`MainActivity` recreates to `HomeFragment` while bottom nav highlights `Profile` after Theme change**
+
+| Field | Value |
+|---|---|
+| Status | Open |
+| Priority | P2 |
+| Type | UI bug |
+| Device result | 2026-12-21 Pixel 4 pass: Back from Settings after `Night` switch showed Home cards with `Profile` selected and unclickable |
+
+**What happens**  
+`MainActivity.onCreate()` unconditionally calls `bottomNavigationView.setSelectedItemId(R.id.navigation_home)` even when `savedInstanceState != null` after a configuration/theme change. The listener loads `HomeFragment`, and Android then restores `BottomNavigationView`'s saved selected item (`navigation_profile`), leaving Home displayed while the `Profile` tab is highlighted and unresponsive until another tab is tapped first.
+
+**Reproduce**  
+Profile → Settings → Theme → `Night` → wait for recreation → tap the toolbar Back arrow (`Navigate up`) → inspect the screen and tap `Profile`.
+
+**Screenshots**  
+![Before: HomeFragment shown with Profile tab selected after Theme change](images/ui-test-2026-12-21/063_home_with_profile_selected.png)
+
+**Files**  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/MainActivity.java`
+
+---
+
+### VB4-064
+
+**Espresso UI tests (`FavoriteTest`, `UserFlowTest`, `pro.UserFlowTest`) fail on stale `childAtPosition` view matchers**
+
+| Field | Value |
+|---|---|
+| Status | Open |
+| Priority | P2 |
+| Type | Bug |
+| Device result | 2026-12-21 Pixel 4 `connectedFreeDebugAndroidTest`: 3/27 failed with `NoMatchingViewException` |
+
+**What happens**  
+All 3 Espresso UI tests fail with `NoMatchingViewException` due to stale recorded `childAtPosition(...)` matchers that no longer match the current layout hierarchy:
+- `FavoriteTest.favoriteTest` expects `word_spinner` directly at child position 0 inside child position 3 of a `ConstraintLayout`, but it is now wrapped in a `CardView`.
+- `UserFlowTest.userFlowTest` expects `train_fab` at child position 2 inside a `RelativeLayout`, but it is now inside `FrameLayout` `train_next` alongside `train_fab_progress`.
+- `pro.UserFlowTest.userFlowTest` fails on the same stale `train_fab` matcher (and resides in the shared `androidTest` source set, so it also executes under `freeDebug`).
+
+**Reproduce**  
+Connect Pixel 4 and run `.\gradlew.bat connectedFreeDebugAndroidTest`.
+
+**Files**  
+- `app/src/androidTest/java/com/fortitude/shamsulkarim/ieltsfordory/ui/initial/FavoriteTest.java`  
+- `app/src/androidTest/java/com/fortitude/shamsulkarim/ieltsfordory/ui/initial/UserFlowTest.java`  
+- `app/src/androidTest/java/com/fortitude/shamsulkarim/ieltsfordory/ui/initial/pro/UserFlowTest.java`
+
+---
+
+### VB4-065
+
+**`SettingViewModelInstrumentedTest` fails all 3 tests calling `LiveData.setValue` on a background thread**
+
+| Field | Value |
+|---|---|
+| Status | Open |
+| Priority | P2 |
+| Type | Bug |
+| Device result | 2026-12-21 Pixel 4 `connectedFreeDebugAndroidTest`: 3/27 failed with `IllegalStateException` in `setup()` |
+
+**What happens**  
+All 3 test methods in `SettingViewModelInstrumentedTest` (`signedInStateCarriesNameAndEmail`, `enforceAtLeastOneActive`, `soundToggleUpdatesSnapshot`) fail in `@Before setup()` with `java.lang.IllegalStateException: Cannot invoke setValue on a background thread` from `SettingViewModel.<init>` because the test constructs the ViewModel on the instrumentation thread without main-thread dispatch or `InstantTaskExecutorRule`.
+
+**Reproduce**  
+Connect Pixel 4 and run `.\gradlew.bat connectedFreeDebugAndroidTest`.
+
+**Files**  
+- `app/src/androidTest/java/com/fortitude/shamsulkarim/ieltsfordory/ui/viewmodel/SettingViewModelInstrumentedTest.java`  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/viewmodel/SettingViewModel.java`
 
 ---
 
@@ -1602,6 +1681,48 @@ On Pixel 4 with the 03:05 build: Theme opened with Day, Night, and Follow System
 
 **Files**  
 - `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/viewmodel/SettingActivity.java`
+
+---
+
+### VB4-062
+
+**TrainFinishedActivity `UNLEARN` silently fails on the first tap for Beginner and Advanced**
+
+| Field | Value |
+|---|---|
+| Status | Done |
+| Priority | P2 |
+| Type | Bug |
+| Device result | Fixed and retested on Pixel 4 |
+
+**What happens**  
+`TrainFinishedActivity.gettingLearnedWords()` passes `learnedState = ""` for `beginner` and `advance`, while only `intermediate` passes `"True"`. Because `isTrue("")` evaluates to `false`, the first tap on `UNLEARN` (both in the learned-word list adapter and the most-mistaken card) hits the `else` branch, writes `"true"` back to SQLite, and keeps the button label as `UNLEARN` instead of unlearning the word.
+
+**Reproduce**  
+Complete a Beginner or Advanced Train session → on `TrainFinishedActivity`, tap `UNLEARN` once on a learned word (e.g., `Impact`) → check `PretrainActivity` or `Learned`.
+
+**Fix**  
+`TrainFinishedActivity` now reads each word's stored `LEARNED` column from the `JustLearnedDatabase*` cursor via `resolveInitialLearnedState(...)` instead of hardcoding `""` / `"True"` per level. Both `TrainFinishedActivity` and `TrainFinishedWordRecyclerView` now share `toggleLearnedState(...)` and `unlearnButtonLabel(...)`, and `onBindViewHolder(...)` binds the `Learn` / `Unlearn` button label so recycled rows stay accurate. Added JUnit tests in `TrainFinishedActivityTest`.
+
+**Retest**  
+On Pixel 4 with the rebuilt `freeDebug` build (all 13 JVM unit tests passing, zero crashes in logcat):
+- **Beginner:** Completed a 3-word session (`Defense`, `Impact`, `Pollution`) with 1 mistake so `Defense` appeared on the Most mistaken word card. First tap on `Impact`'s `UNLEARN` flipped immediately to `LEARN`. First tap on `Defense`'s `UNLEARN` flipped immediately to `LEARN`, and a second tap flipped it back to `UNLEARN`. Beginner `PretrainActivity` showed `PROGRESS 2/423` and `Learned` listed `De·fense` and `Pol·lu·tion` (`Impact` removed).
+- **Advanced:** Completed a 3-word session (`Unerringly`, `Exhibit`, `Dilute`). First tap on `Unerringly`'s `UNLEARN` flipped immediately to `LEARN`, and Advanced `PretrainActivity` showed `PROGRESS 2/423`.
+- **Intermediate:** Completed a 3-word session (`Hinder`, `Knot`, `Graceful`). First tap on `Hinder`'s `UNLEARN` flipped immediately to `LEARN`, and Intermediate `PretrainActivity` showed `PROGRESS 2/565`.
+
+**Screenshots**  
+![Before: TrainFinishedActivity after tapping UNLEARN once on Impact](images/ui-test-2026-12-21/062_train_finished_unlearn.png)  
+![Retest: Beginner first tap unlearns Impact and Defense](images/ui-test-2026-12-21/062_retest_beginner_unlearned.png)  
+![Retest: Beginner re-learns Defense on second tap](images/ui-test-2026-12-21/062_retest_beginner_relearned.png)  
+![Retest: Beginner Pretrain shows 2/423](images/ui-test-2026-12-21/062_retest_beginner_progress.png)  
+![Retest: Learned Beginner lists Defense and Pollution](images/ui-test-2026-12-21/062_retest_beginner_learned.png)  
+![Retest: Advanced first tap unlearns Unerringly](images/ui-test-2026-12-21/062_retest_advance_unlearned.png)  
+![Retest: Advanced Pretrain shows 2/423](images/ui-test-2026-12-21/062_retest_advance_progress.png)
+
+**Files**  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/train/TrainFinishedActivity.java`  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/adapters/TrainFinishedWordRecyclerView.java`  
+- `app/src/test/java/com/fortitude/shamsulkarim/ieltsfordory/ui/train/TrainFinishedActivityTest.java`
 
 ---
 
