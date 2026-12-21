@@ -7,11 +7,13 @@ import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Handler;
+import android.os.Looper;
 import android.util.Log;
-import android.view.View;
+import android.view.WindowManager;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.VisibleForTesting;
 import androidx.appcompat.app.AlertDialog;
 
 import com.fortitude.shamsulkarim.ieltsfordory.R;
@@ -37,21 +39,18 @@ import com.google.firebase.database.DataSnapshot;
 import com.google.firebase.database.DatabaseError;
 import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
+import com.google.firebase.database.ValueEventListener;
 
 import org.jetbrains.annotations.NotNull;
 
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Objects;
+import java.util.Map;
 
 public class SignInAndSync {
 
 
     private final VocabularyRepository repository;
-    private List<Integer> savedBeginnerFav, savedAdvanceFav, savedIntermediateFav, savedGreFav;
-    private List<Integer> savedIeltsLearned, savedToeflLearned, savedSatLearned, savedGreLearned;
-    private String ADVANCE_FAVORITE, ADVANCE_LEARNED, BEGINNER_FAVORITE, BEGINNER_LEARNED, INTERMEDIATE_FAVORITE, INTERMEDIATE_LEARNED, GRE_FAVORITE, GRE_LEARNED;
     private static final String TAG = "GoogleActivity";
     private final int RC_SIGN_IN = 9001;
     private final FirebaseAuth mAuth;
@@ -60,8 +59,17 @@ public class SignInAndSync {
     private final boolean connected;
     private final SharedPreferences sp;
     private final Context context;
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
 
     private final SignInAndSyncCallback callback;
+
+    private DatabaseReference liveSyncRef;
+    private ChildEventListener liveSyncListener;
+    private DatabaseReference pendingFetchRef;
+    private ValueEventListener pendingFetchListener;
+    private AlertDialog syncDialog;
+    private CloudSyncParser.CloudSyncData pendingCloudData;
+    private boolean destroyed;
 
     public SignInAndSync(Context context, SignInAndSyncCallback callback) {
 
@@ -93,7 +101,8 @@ public class SignInAndSync {
 
         if (mAuth.getCurrentUser() != null && connected) {
 
-            ref.child(mAuth.getCurrentUser().getUid()).addChildEventListener(new ChildEventListener() {
+            liveSyncRef = ref.child(mAuth.getCurrentUser().getUid());
+            liveSyncListener = new ChildEventListener() {
 
 
                 @Override
@@ -102,29 +111,7 @@ public class SignInAndSync {
 
                 @Override
                 public void onChildChanged(@NotNull DataSnapshot dataSnapshot, String s) {
-
-//                if(dataSnapshot.exists()) {
-                    String data = dataSnapshot.getValue(String.class);
-                    String key = dataSnapshot.getKey();
-
-                    // Toast.makeText(getApplicationContext(),key+" "+ data, Toast.LENGTH_SHORT).show();
-
-                    // if key equals to favorite
-                    if (Objects.requireNonNull(key).equalsIgnoreCase("advanceFavCount") || key.equalsIgnoreCase("intermediateFavCount") || key.equalsIgnoreCase("beginnerFavCount")) {
-
-                        syncDatabasesIfFavDataChanged(data, key);
-
-                    }
-
-
-                    //if key equals to learned
-
-                    if (key.equalsIgnoreCase("advanceLearnedCount") || key.equalsIgnoreCase("intermediateLearnedCount") || key.equalsIgnoreCase("beginnerLearnedCount")) {
-
-                        syncSPIfLearnedDataChanged(data, key);
-                    }
-
-
+                    handleLegacyChildChanged(dataSnapshot.getKey(), dataSnapshot.getValue());
                 }
 
                 @Override
@@ -144,10 +131,88 @@ public class SignInAndSync {
 
 
                 }
-            });
+            };
+            liveSyncRef.addChildEventListener(liveSyncListener);
         }
 
 
+    }
+
+    @VisibleForTesting
+    void handleLegacyChildChanged(String key, Object rawValue) {
+        if (!isActivityAlive() || key == null) {
+            return;
+        }
+
+        // if key equals to favorite
+        if (key.equalsIgnoreCase("advanceFavCount") || key.equalsIgnoreCase("intermediateFavCount") || key.equalsIgnoreCase("beginnerFavCount")) {
+            List<Integer> newDataList = CloudSyncParser.parseBitString(rawValue);
+            if (newDataList != null) {
+                syncDatabasesIfFavDataChanged(newDataList, key);
+            }
+        }
+
+        //if key equals to learned
+        if (key.equalsIgnoreCase("advanceLearnedCount") || key.equalsIgnoreCase("intermediateLearnedCount") || key.equalsIgnoreCase("beginnerLearnedCount")) {
+            syncSPIfLearnedDataChanged(rawValue, key);
+        }
+    }
+
+    @VisibleForTesting
+    void handleCloudFields(Map<String, Object> rawFields) {
+        if (!isActivityAlive()) {
+            return;
+        }
+
+        pendingCloudData = CloudSyncParser.fromMap(rawFields);
+        callback.progressStatus(true);
+
+        if (pendingCloudData.hasAnyWordState()) {
+            askToSync();
+        }
+    }
+
+    @VisibleForTesting
+    AlertDialog getSyncDialogForTesting() {
+        return syncDialog;
+    }
+
+    private boolean isActivityAlive() {
+        if (destroyed) {
+            return false;
+        }
+        if (context instanceof Activity) {
+            Activity activity = (Activity) context;
+            return !activity.isFinishing() && !activity.isDestroyed();
+        }
+        return true;
+    }
+
+    public void cleanup() {
+        destroyed = true;
+        if (liveSyncRef != null && liveSyncListener != null) {
+            liveSyncRef.removeEventListener(liveSyncListener);
+        }
+        liveSyncRef = null;
+        liveSyncListener = null;
+
+        if (pendingFetchRef != null && pendingFetchListener != null) {
+            pendingFetchRef.removeEventListener(pendingFetchListener);
+        }
+        pendingFetchRef = null;
+        pendingFetchListener = null;
+
+        mainHandler.removeCallbacksAndMessages(null);
+
+        if (syncDialog != null) {
+            if (syncDialog.isShowing()) {
+                try {
+                    syncDialog.dismiss();
+                } catch (IllegalArgumentException ignored) {
+                }
+            }
+            syncDialog = null;
+        }
     }
 
 
@@ -175,8 +240,6 @@ public class SignInAndSync {
         callback.progressStatus(false);
         // [END_EXCLUDE]
 
-        callback.progressStatus(false);
-
         final FirebaseUser[] user = new FirebaseUser[1];
 
         AuthCredential credential = GoogleAuthProvider.getCredential(acct.getIdToken(), null);
@@ -184,6 +247,9 @@ public class SignInAndSync {
                 .addOnCompleteListener((Activity) context, new OnCompleteListener<AuthResult>() {
                     @Override
                     public void onComplete(@NonNull Task<AuthResult> task) {
+                        if (!isActivityAlive()) {
+                            return;
+                        }
                         if (task.isSuccessful()) {
                             // Sign in success, update UI with the signed-in user's information
                             Log.d(TAG, "signInWithCredential:success");
@@ -191,11 +257,8 @@ public class SignInAndSync {
                             //updateUI(user);
                             callback.updateUI();
                             Toast.makeText(context, "Successfully signed in", Toast.LENGTH_SHORT).show();
+                            callback.progressStatus(false);
                             getFirebase();
-
-                            callback.progressStatus(true);
-
-                            askToSync();
 
                         } else {
                             // If sign in fails, display a message to the user.
@@ -216,131 +279,59 @@ public class SignInAndSync {
 
 
     public void getFirebase() {
-
-
-        try {
-            ref.child(Objects.requireNonNull(mAuth.getCurrentUser()).getUid()).addChildEventListener(new ChildEventListener() {
-
-
-                int i = 0;
-                final String[] strData = new String[9];
-                final HashMap<String, String> data = new HashMap<>();
-                Boolean askOnce = false;
-
-                @Override
-                public void onChildAdded(@NotNull DataSnapshot dataSnapshot, String s) {
-                    //Toast.makeText(getApplicationContext(),s+" : "+dataSnapshot.getValue(String.class),Toast.LENGTH_SHORT).show();
-
-
-                    if (dataSnapshot.exists() && i == 8) {
-
-                        callback.progressStatus(false);
-                        askOnce = true;
-                        askToSync();
-
-                    }
-
-
-                    // getting data
-
-                    String state = dataSnapshot.getValue(String.class);
-
-                    strData[i] = state;
-                    data.put(s, state);
-
-
-                    if (strData[8] != null) {
-
-                        for (int j = 0; j < strData.length; j++) {
-
-                            if (j == 0) {
-
-                                GRE_FAVORITE = strData[0];
-
-                            }
-                            if (j == 1) {
-
-                                GRE_LEARNED = strData[1];
-
-                            }
-                            if (j == 2) {
-
-                                BEGINNER_FAVORITE = strData[2];
-
-
-                            }
-                            if (j == 3) {
-
-
-                                BEGINNER_LEARNED = strData[3];
-
-                            }
-                            if (j == 4) {
-                                sp.edit().putString("userName", strData[4]).apply();
-
-                            }
-                            if (j == 5) {
-
-                                ADVANCE_FAVORITE = strData[5];
-
-
-                            }
-                            if (j == 6) {
-
-
-                                ADVANCE_LEARNED = strData[6];
-
-                            }
-
-                            if (j == 7) {
-
-
-                                INTERMEDIATE_FAVORITE = strData[7];
-
-                            }
-
-                            if (j == 8) {
-
-
-                                INTERMEDIATE_LEARNED = strData[8];
-
-                            }
-
-                        }
-
-                    }
-                    i++;
-
-                }
-
-
-                @Override
-                public void onChildChanged(@NotNull DataSnapshot dataSnapshot, String s) {
-
-                }
-
-                @Override
-                public void onChildRemoved(@NotNull DataSnapshot dataSnapshot) {
-
-                }
-
-                @Override
-                public void onChildMoved(@NotNull DataSnapshot dataSnapshot, String s) {
-
-                }
-
-                @Override
-                public void onCancelled(@NotNull DatabaseError databaseError) {
-
-                }
-            });
-        } catch (NullPointerException n) {
-
-            Toast.makeText(context, "Reference exception", Toast.LENGTH_SHORT).show();
-
+        if (!isActivityAlive()) {
+            return;
         }
 
+        FirebaseUser currentUser = mAuth.getCurrentUser();
+        if (currentUser == null) {
+            callback.progressStatus(true);
+            return;
+        }
 
+        if (pendingFetchRef != null && pendingFetchListener != null) {
+            pendingFetchRef.removeEventListener(pendingFetchListener);
+            pendingFetchRef = null;
+            pendingFetchListener = null;
+        }
+
+        DatabaseReference userRef = ref.child(currentUser.getUid());
+        ValueEventListener fetchListener = new ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot dataSnapshot) {
+                pendingFetchRef = null;
+                pendingFetchListener = null;
+
+                if (!isActivityAlive()) {
+                    return;
+                }
+
+                Map<String, Object> rawFields = new HashMap<>();
+                for (DataSnapshot child : dataSnapshot.getChildren()) {
+                    String childKey = child.getKey();
+                    if (childKey != null) {
+                        rawFields.put(childKey, child.getValue());
+                    }
+                }
+
+                handleCloudFields(rawFields);
+            }
+
+            @Override
+            public void onCancelled(@NonNull DatabaseError databaseError) {
+                pendingFetchRef = null;
+                pendingFetchListener = null;
+
+                Log.w(TAG, "Failed to read cloud progress: " + databaseError.getMessage());
+                if (isActivityAlive()) {
+                    callback.progressStatus(true);
+                }
+            }
+        };
+
+        pendingFetchRef = userRef;
+        pendingFetchListener = fetchListener;
+        userRef.addListenerForSingleValueEvent(fetchListener);
     }
 
     public void authenticateUser(Intent data) {
@@ -381,267 +372,144 @@ public class SignInAndSync {
 
 
     private void askToSync() {
-
-        // todo this below code must be called if following condition
-        //is met: if(!SettingActivity.this.isFinishing())
-
-// ...
+        if (!isActivityAlive() || pendingCloudData == null || !pendingCloudData.hasAnyWordState()) {
+            return;
+        }
+        if (syncDialog != null && syncDialog.isShowing()) {
+            return;
+        }
 
         MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(context);
         builder.setTitle("Saved progress on the cloud found!");
         builder.setMessage("Do you want to sync the progress?");
         builder.setIcon(R.drawable.data_found);
 
-// 1. Positive Button (Yes/OK)
+        // 1. Positive Button (Yes/OK)
         builder.setPositiveButton(android.R.string.ok, new DialogInterface.OnClickListener() {
             @Override
             public void onClick(DialogInterface dialog, int which) {
-                callback.progressStatus(false);
-                syncSQL();
+                if (isActivityAlive()) {
+                    callback.progressStatus(false);
+                    syncSQL();
+                }
             }
         });
 
-// 2. Negative Button (No)
+        // 2. Negative Button (No)
         builder.setNegativeButton(android.R.string.no, new DialogInterface.OnClickListener() {
             @Override
             public void onClick(DialogInterface dialog, int which) {
-                callback.progressStatus(true);
+                if (isActivityAlive()) {
+                    callback.progressStatus(true);
+                }
             }
         });
 
-// 3. Show and Colorize
-        AlertDialog dialog = builder.show();
+        // 3. Show and Colorize
+        try {
+            AlertDialog dialog = builder.show();
+            syncDialog = dialog;
+            dialog.setOnDismissListener(d -> {
+                if (syncDialog == dialog) {
+                    syncDialog = null;
+                }
+            });
 
-// Optional: Set button text colors to Primary Color (to match setButtonsColorRes)
-        int primaryColor = context.getColor(R.color.colorPrimary);
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(primaryColor);
-        dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(primaryColor);
-
+            // Optional: Set button text colors to Primary Color (to match setButtonsColorRes)
+            int primaryColor = context.getColor(R.color.colorPrimary);
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(primaryColor);
+            dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(primaryColor);
+        } catch (WindowManager.BadTokenException e) {
+            Log.w(TAG, "Skipped sync dialog because window is gone", e);
+            syncDialog = null;
+            if (isActivityAlive()) {
+                callback.progressStatus(true);
+            }
+        }
     }
 
 
     private void syncSQL() {
-        addingBuilderToNums();
+        final CloudSyncParser.CloudSyncData data = pendingCloudData;
+        if (data == null) {
+            if (isActivityAlive()) {
+                callback.progressStatus(true);
+            }
+            return;
+        }
 
-        Handler handler = new Handler();
-
-        handler.postDelayed(new Runnable() {
+        mainHandler.post(new Runnable() {
             @Override
             public void run() {
-
-
-                //Toast.makeText(getApplicationContext(),"Syncingdfksfjlsj"+savedBeginnerFav.size(),Toast.LENGTH_SHORT).show();
-
-                if (savedBeginnerFav.size() > 0) {
-
-                    for (int i = 0; i < savedBeginnerFav.size(); i++) {
-
-                        // Toast.makeText(getApplicationContext(),""+savedBeginnerFav.get(i),Toast.LENGTH_SHORT).show();
-
-                        if (savedBeginnerFav.get(i) == 1) {
-
-
-                            repository.updateIELTSFavoriteState("" + (i + 1), "True");
-                        } else {
-                            repository.updateIELTSFavoriteState("" + (i + 1), "False");
-                        }
-
-
-                    }
-
-
+                if (!isActivityAlive()) {
+                    return;
                 }
 
-                if (savedIntermediateFav.size() > 0) {
-
-                    for (int j = 0; j < savedIntermediateFav.size(); j++) {
-
-                        if (savedIntermediateFav.get(j) == 1) {
-
-                            repository.updateTOEFLFavoriteState("" + (j + 1), "True");
-                        } else {
-                            repository.updateTOEFLFavoriteState("" + (j + 1), "False");
-                        }
-
-
-                    }
-
+                if (data.userName != null) {
+                    sp.edit().putString("userName", data.userName).apply();
                 }
 
-                if (savedAdvanceFav.size() > 0) {
-
-                    for (int k = 0; k < savedAdvanceFav.size(); k++) {
-
-
-                        if (savedAdvanceFav.get(k) == 1) {
-
-                            repository.updateSATFavoriteState("" + (1 + k), "True");
-                        } else {
-
-                            repository.updateSATFavoriteState("" + (1 + k), "False");
-                        }
-
-
+                if (data.ieltsFav != null && !data.ieltsFav.isEmpty()) {
+                    for (int i = 0; i < data.ieltsFav.size(); i++) {
+                        repository.updateIELTSFavoriteState("" + (i + 1), data.ieltsFav.get(i) == 1 ? "True" : "False");
                     }
-
                 }
 
-                if (savedGreFav.size() > 0) {
-
-                    for (int k = 0; k < savedGreFav.size(); k++) {
-
-
-                        if (savedGreFav.get(k) == 1) {
-
-                            repository.updateGREFavoriteState("" + (1 + k), "True");
-                        } else {
-
-                            repository.updateGREFavoriteState("" + (1 + k), "False");
-                        }
-
-
+                if (data.toeflFav != null && !data.toeflFav.isEmpty()) {
+                    for (int j = 0; j < data.toeflFav.size(); j++) {
+                        repository.updateTOEFLFavoriteState("" + (j + 1), data.toeflFav.get(j) == 1 ? "True" : "False");
                     }
-
                 }
 
+                if (data.satFav != null && !data.satFav.isEmpty()) {
+                    for (int k = 0; k < data.satFav.size(); k++) {
+                        repository.updateSATFavoriteState("" + (1 + k), data.satFav.get(k) == 1 ? "True" : "False");
+                    }
+                }
+
+                if (data.greFav != null && !data.greFav.isEmpty()) {
+                    for (int k = 0; k < data.greFav.size(); k++) {
+                        repository.updateGREFavoriteState("" + (1 + k), data.greFav.get(k) == 1 ? "True" : "False");
+                    }
+                }
 
                 // Syncing Learned
 
-
-                if (savedIeltsLearned.size() > 0) {
-
-                    for (int k = 0; k < savedIeltsLearned.size(); k++) {
-
-
-                        if (savedIeltsLearned.get(k) == 1) {
-
-                            repository.updateIELTSLearnState("" + (1 + k), "True");
-                        } else {
-
-                            repository.updateIELTSLearnState("" + (1 + k), "False");
-                        }
-
-
+                if (data.ieltsLearned != null && !data.ieltsLearned.isEmpty()) {
+                    for (int k = 0; k < data.ieltsLearned.size(); k++) {
+                        repository.updateIELTSLearnState("" + (1 + k), data.ieltsLearned.get(k) == 1 ? "True" : "False");
                     }
-
                 }
 
-
-                if (savedToeflLearned.size() > 0) {
-
-                    for (int k = 0; k < savedToeflLearned.size(); k++) {
-
-
-                        if (savedToeflLearned.get(k) == 1) {
-
-                            repository.updateTOEFLLearnState("" + (1 + k), "True");
-                        } else {
-
-                            repository.updateTOEFLLearnState("" + (1 + k), "False");
-                        }
-
-
+                if (data.toeflLearned != null && !data.toeflLearned.isEmpty()) {
+                    for (int k = 0; k < data.toeflLearned.size(); k++) {
+                        repository.updateTOEFLLearnState("" + (1 + k), data.toeflLearned.get(k) == 1 ? "True" : "False");
                     }
-
                 }
 
-                if (savedSatLearned.size() > 0) {
-
-                    for (int k = 0; k < savedSatLearned.size(); k++) {
-
-
-                        if (savedSatLearned.get(k) == 1) {
-
-                            repository.updateSATLearnState("" + (1 + k), "True");
-                        } else {
-
-                            repository.updateSATLearnState("" + (1 + k), "False");
-                        }
-
-
+                if (data.satLearned != null && !data.satLearned.isEmpty()) {
+                    for (int k = 0; k < data.satLearned.size(); k++) {
+                        repository.updateSATLearnState("" + (1 + k), data.satLearned.get(k) == 1 ? "True" : "False");
                     }
-
                 }
 
-                if (savedGreLearned.size() > 0) {
-
-                    for (int k = 0; k < savedGreLearned.size(); k++) {
-
-
-                        if (savedGreLearned.get(k) == 1) {
-
-                            repository.updateGRELearnState("" + (1 + k), "True");
-                        } else {
-
-                            repository.updateGRELearnState("" + (1 + k), "False");
-                        }
+                if (data.greLearned != null && !data.greLearned.isEmpty()) {
+                    for (int k = 0; k < data.greLearned.size(); k++) {
+                        repository.updateGRELearnState("" + (1 + k), data.greLearned.get(k) == 1 ? "True" : "False");
                     }
+                }
 
+                if (isActivityAlive()) {
+                    callback.progressStatus(true);
                 }
             }
-        }, 0L);
-
-
-        callback.progressStatus(true);
-
+        });
     }
 
-    private void addingBuilderToNums() {
-
-        savedAdvanceFav = new ArrayList<>();
-        savedIntermediateFav = new ArrayList<>();
-        savedBeginnerFav = new ArrayList<>();
-        savedGreFav = new ArrayList<>();
-
-        savedIeltsLearned = new ArrayList<>();
-        savedToeflLearned = new ArrayList<>();
-        savedSatLearned = new ArrayList<>();
-        savedGreFav = new ArrayList<>();
-
-
-        savedIeltsLearned = builderToNums(new StringBuilder(BEGINNER_LEARNED));
-        savedToeflLearned = builderToNums(new StringBuilder(INTERMEDIATE_LEARNED));
-        savedSatLearned = builderToNums(new StringBuilder(ADVANCE_LEARNED));
-        savedGreLearned = builderToNums(new StringBuilder(GRE_LEARNED));
-
-        savedBeginnerFav = builderToNums(new StringBuilder(BEGINNER_FAVORITE));
-        savedIntermediateFav = builderToNums(new StringBuilder(INTERMEDIATE_FAVORITE));
-        savedAdvanceFav = builderToNums(new StringBuilder(ADVANCE_FAVORITE));
-        savedGreFav = builderToNums(new StringBuilder(GRE_FAVORITE));
-
-//        sp.edit().putInt("intermediate", Integer.parseInt(INTERMEDIATE_LEARNED)).apply();
-//        sp.edit().putInt("beginner", Integer.parseInt(BEGINNER_LEARNED)).apply();
-//        sp.edit().putInt("advance", Integer.parseInt(ADVANCE_LEARNED)).apply();
-
-    }
-
-    private List<Integer> builderToNums(StringBuilder numBuilder) {
-
-        List<Integer> backToNums = new ArrayList<>();
-        String string = numBuilder.toString();
-
-        for (int i = 0; i < string.length(); ) {
-
-            if (string.substring(i, i + 1).equalsIgnoreCase("1")) {
-
-                backToNums.add(1);
-            } else {
-
-
-                backToNums.add(0);
-
-            }
-            i = i + 2;
-        }
-
-        return backToNums;
-    }
-
-    private void syncDatabasesIfFavDataChanged(String newData, String key) {
+    private void syncDatabasesIfFavDataChanged(List<Integer> newDataList, String key) {
 
 
         // todo investigate why GRE not used in this method
-        List<Integer> newDataList;
 
 
         // ADVANC FAVORITE COUNT
@@ -657,7 +525,6 @@ public class SignInAndSync {
 
             // adding new data
 
-            newDataList = builderToNums(new StringBuilder(newData));
             if (newDataList.size() > 0) {
 
                 for (int k = 0; k < newDataList.size(); k++) {
@@ -686,7 +553,6 @@ public class SignInAndSync {
 
             // adding new data
 
-            newDataList = builderToNums(new StringBuilder(newData));
             if (newDataList.size() > 0) {
 
                 for (int k = 0; k < newDataList.size(); k++) {
@@ -714,7 +580,6 @@ public class SignInAndSync {
 
             // adding new data
 
-            newDataList = builderToNums(new StringBuilder(newData));
             if (newDataList.size() > 0) {
 
                 for (int k = 0; k < newDataList.size(); k++) {
@@ -732,13 +597,15 @@ public class SignInAndSync {
 
     }
 
-    private void syncSPIfLearnedDataChanged(String data, String key) {
-
+    private void syncSPIfLearnedDataChanged(Object rawData, String key) {
+        Integer firebaseSaved = CloudSyncParser.parseIntSafe(rawData);
+        if (firebaseSaved == null) {
+            return;
+        }
 
         if (key.equalsIgnoreCase("advanceLearndCount")) {
 
             int localAdvanceLearned = sp.getInt("advance", 0);
-            int firebaseSaved = Integer.parseInt(data);
 
             if (firebaseSaved > localAdvanceLearned) {
 
@@ -752,7 +619,6 @@ public class SignInAndSync {
         if (key.equalsIgnoreCase("intermediateLearnedCount")) {
 
             int localAdvanceLearned = sp.getInt("intermediate", 0);
-            int firebaseSaved = Integer.parseInt(data);
 
             if (firebaseSaved > localAdvanceLearned) {
 
@@ -766,7 +632,6 @@ public class SignInAndSync {
         if (key.equalsIgnoreCase("beginnerLearnedCount")) {
 
             int localAdvanceLearned = sp.getInt("beginner", 0);
-            int firebaseSaved = Integer.parseInt(data);
 
             if (firebaseSaved > localAdvanceLearned) {
 

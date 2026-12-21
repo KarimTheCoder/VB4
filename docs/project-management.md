@@ -35,19 +35,15 @@ Defect counts exclude the verification passes in [Verification](#verification).
 
 | Status | Count |
 |---|---|
-| Open | 4 |
+| Open | 0 |
 | In progress | 0 |
 | Blocked | 1 |
-| Skipped | 8 |
-| Done | 35 |
+| Skipped | 11 |
+| Done | 36 |
 | Verification held | 17 |
 
 ### Needs attention
 
-- [VB4-010](#vb4-010) Sign-in sync can crash on dirty Firebase data
-- [VB4-053](#vb4-053) Accessibility gaps: touch targets under 48 dp, missing/awkward `contentDescription`s, and icon-only bottom nav
-- [VB4-064](#vb4-064) Espresso UI tests (`FavoriteTest`, `UserFlowTest`, `pro.UserFlowTest`) fail on stale `childAtPosition` view matchers
-- [VB4-065](#vb4-065) `SettingViewModelInstrumentedTest` fails all 3 tests calling `LiveData.setValue` on a background thread
 - [VB4-019](#vb4-019) Last-answer leave race during the 200 ms finish delay
 
 ### Skipped
@@ -58,8 +54,11 @@ Defect counts exclude the verification passes in [Verification](#verification).
 - [VB4-046](#vb4-046) Pretrain overwrites `isPremium()` visibility, shows dead `BUY` CTA advertising free dark mode, and has large empty void
 - [VB4-047](#vb4-047) Spanish translation toggle does not apply to Words, Learned, or Favorite lists
 - [VB4-049](#vb4-049) Profile layout inconsistencies (`Status` title, full-bleed green banner, unchecked day chip transition, oversized social tiles)
+- [VB4-053](#vb4-053) Accessibility gaps: touch targets under 48 dp, missing/awkward `contentDescription`s, and icon-only bottom nav
 - [VB4-054](#vb4-054) Duplicate `downloadAudio(word)` call on `NewTrain` speaker click
 - [VB4-060](#vb4-060) Train and Practice session progress bars are faint on the header
+- [VB4-064](#vb4-064) Espresso UI tests (`FavoriteTest`, `UserFlowTest`, `pro.UserFlowTest`) fail on stale `childAtPosition` view matchers
+- [VB4-065](#vb4-065) `SettingViewModelInstrumentedTest` fails all 3 tests calling `LiveData.setValue` on a background thread
 
 ### Done
 
@@ -72,6 +71,7 @@ Defect counts exclude the verification passes in [Verification](#verification).
 - [VB4-007](#vb4-007) Spanish path can NPE on null `wordSL`
 - [VB4-008](#vb4-008) Unfavorite uses adapter position after `remove`
 - [VB4-009](#vb4-009) Word adapters click with `NO_POSITION`
+- [VB4-010](#vb4-010) Sign-in sync can crash on dirty Firebase data
 - [VB4-011](#vb4-011) Fragment `binding = null` while scroll/search/picker still runs
 - [VB4-012](#vb4-012) `MediaPlayer.prepare()` on the main thread
 - [VB4-013](#vb4-013) Full vocabulary load on the main thread
@@ -103,111 +103,7 @@ Defect counts exclude the verification passes in [Verification](#verification).
 
 ## Open
 
-### VB4-010
-
-**Sign-in sync can crash on dirty Firebase data**
-
-| Field | Value |
-|---|---|
-| Status | Open |
-| Priority | P2 |
-| Type | Crash risk |
-| Device result | 2026-12-21: sign-in cancel held; dirty cloud node not tested |
-
-**What happens**  
-Sync assumes a fixed `strData[9]`, calls `Integer.parseInt` on cloud strings, and can show a dialog after Settings is finishing (`BadTokenException`). A non-String child can throw `DatabaseException` on the main thread.
-
-**Reproduce**  
-Settings → Google sign-in on an account whose Firebase node has a missing, non-numeric, or non-String learned field. Or sign in, then Back before the sync dialog.
-
-**Files**  
-- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/utility/signin/SignInAndSync.java`
-
----
-
-### VB4-053
-
-**Accessibility gaps: touch targets under 48 dp, missing/awkward `contentDescription`s, and icon-only bottom nav**
-
-| Field | Value |
-|---|---|
-| Status | Open |
-| Priority | P3 |
-| Type | Accessibility |
-| Device result | Still present on the 2026-12-21 Pixel 4 pass (`48dp ≈ 112px` at `374 dpi`) |
-
-**What happens**  
-- **Touch targets under 48 dp**: `Pretrain` settings gear (`58×58 px`) and `spanish_switch` (`95×57 px`); `NewTrain` `image_quality` (`56×56 px`), speaker & favorite (`94×94 px`); word list speaker & favorite (`94×94 px`), `word_spinner` height (`56 px`); `Profile` day chips (`75×75 px`), `alarm_switch` (`95×57 px`); `Settings` `sound_switch` & `pronun_switch` (`95×57 px`).
-- **Missing `contentDescription`**: `Home` cards & `PieView`s, `NewTrain` speaker/favorite, `TrainFinished`/`PracticeFinished` favorite & home buttons, word list speaker/favorite & both FABs, `alarm_switch`, `spanish_switch`.
-- **Awkward/verbose `contentDescription`**: `"This is a button to go to settings"` → `"Settings"`; `"This image displays a representation of two person chatting"` → `"Support chat icon"`; `"It is an image of a heart. You could click here to give us a review."` → `"Rate this app"`; `"This is a Instagram icon"` → `"Instagram"`.
-- **Icon-only bottom nav**: Enable `labelVisibilityMode="labeled"` so users don't have to guess `≡`, `✓`, and bookmark-star.
-
-**Reproduce**  
-On Pixel 4, dump the UI hierarchy and inspect Home, Pretrain, Train, word lists, Profile, Settings, and the bottom nav for touch-target size, missing or verbose `contentDescription`s, and unlabeled tabs.
-
-**2026-12-21 pass**  
-Home bottom nav still shows unlabeled icons. Words and Learned list speaker/favorite buttons stay small. `uiautomator` dumps still showed missing or long `contentDescription`s, including `This is a button to go to settings`.
-
-**Screenshots**  
-![2026-12-21: Home bottom nav with unlabeled icons](images/ui-test-2026-12-21/30d_home_end.png)  
-![2026-12-21: Learned list speaker and favorite icons](images/ui-test-2026-12-21/04c_learned_beginner.png)
-
-**Files**  
-- `app/src/main/res/layout/activity_main.xml`  
-- `app/src/main/res/layout/activity_start_training.xml`  
-- `app/src/main/res/layout/reminder_days.xml`  
-- `app/src/main/res/layout/fragment_profile_fragment.xml`  
-- `app/src/main/res/layout/image_from_server.xml`
-
----
-
-### VB4-064
-
-**Espresso UI tests (`FavoriteTest`, `UserFlowTest`, `pro.UserFlowTest`) fail on stale `childAtPosition` view matchers**
-
-| Field | Value |
-|---|---|
-| Status | Open |
-| Priority | P2 |
-| Type | Bug |
-| Device result | 2026-12-21 Pixel 4 `connectedFreeDebugAndroidTest`: 3/27 failed with `NoMatchingViewException` |
-
-**What happens**  
-All 3 Espresso UI tests fail with `NoMatchingViewException` due to stale recorded `childAtPosition(...)` matchers that no longer match the current layout hierarchy:
-- `FavoriteTest.favoriteTest` expects `word_spinner` directly at child position 0 inside child position 3 of a `ConstraintLayout`, but it is now wrapped in a `CardView`.
-- `UserFlowTest.userFlowTest` expects `train_fab` at child position 2 inside a `RelativeLayout`, but it is now inside `FrameLayout` `train_next` alongside `train_fab_progress`.
-- `pro.UserFlowTest.userFlowTest` fails on the same stale `train_fab` matcher (and resides in the shared `androidTest` source set, so it also executes under `freeDebug`).
-
-**Reproduce**  
-Connect Pixel 4 and run `.\gradlew.bat connectedFreeDebugAndroidTest`.
-
-**Files**  
-- `app/src/androidTest/java/com/fortitude/shamsulkarim/ieltsfordory/ui/initial/FavoriteTest.java`  
-- `app/src/androidTest/java/com/fortitude/shamsulkarim/ieltsfordory/ui/initial/UserFlowTest.java`  
-- `app/src/androidTest/java/com/fortitude/shamsulkarim/ieltsfordory/ui/initial/pro/UserFlowTest.java`
-
----
-
-### VB4-065
-
-**`SettingViewModelInstrumentedTest` fails all 3 tests calling `LiveData.setValue` on a background thread**
-
-| Field | Value |
-|---|---|
-| Status | Open |
-| Priority | P2 |
-| Type | Bug |
-| Device result | 2026-12-21 Pixel 4 `connectedFreeDebugAndroidTest`: 3/27 failed with `IllegalStateException` in `setup()` |
-
-**What happens**  
-All 3 test methods in `SettingViewModelInstrumentedTest` (`signedInStateCarriesNameAndEmail`, `enforceAtLeastOneActive`, `soundToggleUpdatesSnapshot`) fail in `@Before setup()` with `java.lang.IllegalStateException: Cannot invoke setValue on a background thread` from `SettingViewModel.<init>` because the test constructs the ViewModel on the instrumentation thread without main-thread dispatch or `InstantTaskExecutorRule`.
-
-**Reproduce**  
-Connect Pixel 4 and run `.\gradlew.bat connectedFreeDebugAndroidTest`.
-
-**Files**  
-- `app/src/androidTest/java/com/fortitude/shamsulkarim/ieltsfordory/ui/viewmodel/SettingViewModelInstrumentedTest.java`  
-- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/viewmodel/SettingViewModel.java`
+None.
 
 ---
 
@@ -439,6 +335,45 @@ This ticket is not treated as an issue. The Profile layout stays as current beha
 
 ---
 
+### VB4-053
+
+**Accessibility gaps: touch targets under 48 dp, missing/awkward `contentDescription`s, and icon-only bottom nav**
+
+| Field | Value |
+|---|---|
+| Status | Skipped |
+| Priority | P3 |
+| Type | Accessibility |
+| Device result | Still present on the 2026-12-21 Pixel 4 pass (`48dp ≈ 112px` at `374 dpi`) |
+
+**What happens**  
+- **Touch targets under 48 dp**: `Pretrain` settings gear (`58×58 px`) and `spanish_switch` (`95×57 px`); `NewTrain` `image_quality` (`56×56 px`), speaker & favorite (`94×94 px`); word list speaker & favorite (`94×94 px`), `word_spinner` height (`56 px`); `Profile` day chips (`75×75 px`), `alarm_switch` (`95×57 px`); `Settings` `sound_switch` & `pronun_switch` (`95×57 px`).
+- **Missing `contentDescription`**: `Home` cards & `PieView`s, `NewTrain` speaker/favorite, `TrainFinished`/`PracticeFinished` favorite & home buttons, word list speaker/favorite & both FABs, `alarm_switch`, `spanish_switch`.
+- **Awkward/verbose `contentDescription`**: `"This is a button to go to settings"` → `"Settings"`; `"This image displays a representation of two person chatting"` → `"Support chat icon"`; `"It is an image of a heart. You could click here to give us a review."` → `"Rate this app"`; `"This is a Instagram icon"` → `"Instagram"`.
+- **Icon-only bottom nav**: Enable `labelVisibilityMode="labeled"` so users don't have to guess `≡`, `✓`, and bookmark-star.
+
+**Reproduce**  
+On Pixel 4, dump the UI hierarchy and inspect Home, Pretrain, Train, word lists, Profile, Settings, and the bottom nav for touch-target size, missing or verbose `contentDescription`s, and unlabeled tabs.
+
+**2026-12-21 pass**  
+Home bottom nav still shows unlabeled icons. Words and Learned list speaker/favorite buttons stay small. `uiautomator` dumps still showed missing or long `contentDescription`s, including `This is a button to go to settings`.
+
+**Skip**  
+This ticket is not treated as an issue. Current touch targets, content descriptions, and icon-only bottom nav stay as current behavior.
+
+**Screenshots**  
+![2026-12-21: Home bottom nav with unlabeled icons](images/ui-test-2026-12-21/30d_home_end.png)  
+![2026-12-21: Learned list speaker and favorite icons](images/ui-test-2026-12-21/04c_learned_beginner.png)
+
+**Files**  
+- `app/src/main/res/layout/activity_main.xml`  
+- `app/src/main/res/layout/activity_start_training.xml`  
+- `app/src/main/res/layout/reminder_days.xml`  
+- `app/src/main/res/layout/fragment_profile_fragment.xml`  
+- `app/src/main/res/layout/image_from_server.xml`
+
+---
+
 ### VB4-054
 
 **Duplicate `downloadAudio(word)` call on `NewTrain` speaker click**
@@ -496,6 +431,62 @@ This ticket is not treated as an issue. The Train and Practice session progress 
 - `app/src/main/res/layout-xlarge/activity_new_train.xml`  
 - `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/train/NewTrain.java`  
 - `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/practice/Practice.java`
+
+---
+
+### VB4-064
+
+**Espresso UI tests (`FavoriteTest`, `UserFlowTest`, `pro.UserFlowTest`) fail on stale `childAtPosition` view matchers**
+
+| Field | Value |
+|---|---|
+| Status | Skipped |
+| Priority | P2 |
+| Type | Bug |
+| Device result | Skipped; 2026-12-21 Pixel 4 `connectedFreeDebugAndroidTest`: 3/27 failed with `NoMatchingViewException` |
+
+**What happens**  
+All 3 Espresso UI tests fail with `NoMatchingViewException` due to stale recorded `childAtPosition(...)` matchers that no longer match the current layout hierarchy:
+- `FavoriteTest.favoriteTest` expects `word_spinner` directly at child position 0 inside child position 3 of a `ConstraintLayout`, but it is now wrapped in a `CardView`.
+- `UserFlowTest.userFlowTest` expects `train_fab` at child position 2 inside a `RelativeLayout`, but it is now inside `FrameLayout` `train_next` alongside `train_fab_progress`.
+- `pro.UserFlowTest.userFlowTest` fails on the same stale `train_fab` matcher (and resides in the shared `androidTest` source set, so it also executes under `freeDebug`).
+
+**Reproduce**  
+Connect Pixel 4 and run `.\gradlew.bat connectedFreeDebugAndroidTest`.
+
+**Skip**  
+Skipped as a test-code issue (stale Espresso Recorder matchers, post-`VB4-059` dialog expectations, and `RecyclerViewMatcher` async/null handling), not an app defect. The corresponding app flows passed live on the Pixel 4.
+
+**Files**  
+- `app/src/androidTest/java/com/fortitude/shamsulkarim/ieltsfordory/ui/initial/FavoriteTest.java`  
+- `app/src/androidTest/java/com/fortitude/shamsulkarim/ieltsfordory/ui/initial/UserFlowTest.java`  
+- `app/src/androidTest/java/com/fortitude/shamsulkarim/ieltsfordory/ui/initial/pro/UserFlowTest.java`
+
+---
+
+### VB4-065
+
+**`SettingViewModelInstrumentedTest` fails all 3 tests calling `LiveData.setValue` on a background thread**
+
+| Field | Value |
+|---|---|
+| Status | Skipped |
+| Priority | P2 |
+| Type | Bug |
+| Device result | Skipped; 2026-12-21 Pixel 4 `connectedFreeDebugAndroidTest`: 3/27 failed with `IllegalStateException` in `setup()` |
+
+**What happens**  
+All 3 test methods in `SettingViewModelInstrumentedTest` (`signedInStateCarriesNameAndEmail`, `enforceAtLeastOneActive`, `soundToggleUpdatesSnapshot`) fail in `@Before setup()` with `java.lang.IllegalStateException: Cannot invoke setValue on a background thread` from `SettingViewModel.<init>` because the test constructs the ViewModel on the instrumentation thread without main-thread dispatch or `InstantTaskExecutorRule`.
+
+**Reproduce**  
+Connect Pixel 4 and run `.\gradlew.bat connectedFreeDebugAndroidTest`.
+
+**Skip**  
+Skipped as a test-code issue (the test instantiates `SettingViewModel` on the instrumentation background thread), not an app defect. In the app, `SettingActivity` constructs `SettingViewModel` on the main thread.
+
+**Files**  
+- `app/src/androidTest/java/com/fortitude/shamsulkarim/ieltsfordory/ui/viewmodel/SettingViewModelInstrumentedTest.java`  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/viewmodel/SettingViewModel.java`
 
 ---
 
@@ -767,6 +758,43 @@ On Pixel 4 with the fixed build: Words and Learned fling-and-tap on speaker/favo
 - `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/adapters/FavoriteRecyclerViewAdapter.java`  
 - `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/adapters/WordRecyclerViewAdapter.java`  
 - `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/adapters/TrainFinishedWordRecyclerView.java`
+
+---
+
+### VB4-010
+
+**Sign-in sync can crash on dirty Firebase data**
+
+| Field | Value |
+|---|---|
+| Status | Done |
+| Priority | P2 |
+| Type | Crash risk |
+| Device result | Fixed and retested on Pixel 4 |
+
+**What happens**  
+Sync assumes a fixed `strData[9]`, calls `Integer.parseInt` on cloud strings, and can show a dialog after Settings is finishing (`BadTokenException`). A non-String child can throw `DatabaseException` on the main thread.
+
+**Reproduce**  
+Settings → Google sign-in on an account whose Firebase node has a missing, non-numeric, or non-String learned field. Or sign in, then Back before the sync dialog.
+
+**Fix**  
+Firebase write format stays unchanged for existing production users. `getFirebase()` now uses a single-shot `ValueEventListener` read keyed by `FavLearnedState` field names (`ielts*`, `toefl*`, `sat*`, `gre*`, `name`) via untyped `DataSnapshot.getValue()` and the pure JVM helper `CloudSyncParser`, ignoring missing or extra keys and non-String values. Bitstrings are strictly validated (`'0'`/`'1'` separated by `'+'`, optional trailing `'+'`) so malformed or missing fields are skipped and local progress for those exams is left untouched. The premature duplicate `askToSync()` call was removed so the prompt appears once only when at least one valid word-state field exists. Dialog creation catches `WindowManager.BadTokenException` and checks activity lifecycle; `SignInAndSync.cleanup()` detaches both Firebase listeners, cancels pending `Handler` callbacks, and dismisses any open dialog from `SettingActivity.onDestroy()`, with `SettingActivity.progressStatus()` guarded against finishing/destroyed states. The constructor's legacy `onChildChanged` listener was hardened against null keys, non-String values, malformed bitstrings, and `NumberFormatException`.
+
+**Retest**  
+On Pixel 4 (`9A161FFAZ001UL`, `flame`, Android 13) after backing up local SQLite databases and `com.example.shamsulkarim.vocabulary.xml`, reinstalling the matching `freeDebug` and `freeDebugAndroidTest` APKs, and restoring the backup: `SignInAndSyncInstrumentedTest` passed **6/6 tests in 4.997 s** covering empty cloud node, dirty cloud node (`>9` keys, non-String values, malformed bitstrings), partial valid + dirty payload (single dialog, no duplicate stacking, syncing only valid IELTS fields while leaving TOEFL/SAT untouched and setting `userName`), negative-button cancel, early-Back / post-destroy `BadTokenException` & `WindowLeaked` prevention, and legacy `onChildChanged` dirty/valid inputs. All **25 JVM unit tests** (including 9 in `CloudSyncParserTest`) also passed. Live Pixel 4 UI pass opened Settings → `SIGN IN` (without selecting a personal Google account, keeping production Firebase untouched) → Google `AccountPickerActivity` → Back cancel returned cleanly to Settings with `SIGN IN` re-enabled and progress hidden; rapid double-Back, toolbar Back, and `SAVE` returned cleanly to `MainActivity`. Crash buffer stayed empty, `dumpsys activity lastanr` reported no ANR since boot, logcat showed zero `FATAL`/`BadTokenException`/`WindowLeaked`/`DatabaseException`/`NumberFormatException`/`NullPointerException` errors (only expected `status=12501` sign-in cancel warnings), and `isSignedIn` stayed `false` with preferences unchanged.
+
+**Screenshots**  
+![Retest: Settings before Google sign-in](images/ui-test-2026-12-21/010_retest_settings.png)  
+![Retest: Google account picker opened from Settings](images/ui-test-2026-12-21/010_retest_signin_picker.png)  
+![Retest: Settings after cancelling sign-in with Back](images/ui-test-2026-12-21/010_retest_signin_cancel.png)
+
+**Files**  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/utility/signin/SignInAndSync.java`  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/utility/signin/CloudSyncParser.java`  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/viewmodel/SettingActivity.java`  
+- `app/src/test/java/com/fortitude/shamsulkarim/ieltsfordory/utility/signin/CloudSyncParserTest.java`  
+- `app/src/androidTest/java/com/fortitude/shamsulkarim/ieltsfordory/utility/signin/SignInAndSyncInstrumentedTest.java`
 
 ---
 

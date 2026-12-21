@@ -43,46 +43,22 @@ public class UserFlowTest {
         Thread.sleep(4000L);
 
         ViewInteraction fancyButton2 = onView(
-                allOf(withId(R.id.word_button),
-                        childAtPosition(
-                                allOf(withId(R.id.bottom_background),
-                                        childAtPosition(
-                                                withClassName(is("android.widget.RelativeLayout")),
-                                                1)),
-                                1),
+                allOf(withId(R.id.navigation_words),
                         isDisplayed()));
         fancyButton2.perform(click());
 
         ViewInteraction fancyButton3 = onView(
-                allOf(withId(R.id.learned_button),
-                        childAtPosition(
-                                allOf(withId(R.id.bottom_background),
-                                        childAtPosition(
-                                                withClassName(is("android.widget.RelativeLayout")),
-                                                1)),
-                                2),
+                allOf(withId(R.id.navigation_learned),
                         isDisplayed()));
         fancyButton3.perform(click());
 
         ViewInteraction fancyButton4 = onView(
-                allOf(withId(R.id.favorite_button),
-                        childAtPosition(
-                                allOf(withId(R.id.bottom_background),
-                                        childAtPosition(
-                                                withClassName(is("android.widget.RelativeLayout")),
-                                                1)),
-                                3),
+                allOf(withId(R.id.navigation_favorite),
                         isDisplayed()));
         fancyButton4.perform(click());
 
         ViewInteraction fancyButton5 = onView(
-                allOf(withId(R.id.profile_button),
-                        childAtPosition(
-                                allOf(withId(R.id.bottom_background),
-                                        childAtPosition(
-                                                withClassName(is("android.widget.RelativeLayout")),
-                                                1)),
-                                4),
+                allOf(withId(R.id.navigation_profile),
                         isDisplayed()));
         fancyButton5.perform(click());
 
@@ -99,13 +75,7 @@ public class UserFlowTest {
         pressBack();
 
         ViewInteraction fancyButton6 = onView(
-                allOf(withId(R.id.home_button),
-                        childAtPosition(
-                                allOf(withId(R.id.bottom_background),
-                                        childAtPosition(
-                                                withClassName(is("android.widget.RelativeLayout")),
-                                                1)),
-                                0),
+                allOf(withId(R.id.navigation_home),
                         isDisplayed()));
         fancyButton6.perform(click());
 

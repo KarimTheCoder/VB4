@@ -126,16 +126,10 @@ public class FavoriteTest {
 
 
     private static void clickOnAllWordFragment() {
-        ViewInteraction fancyButton2 = onView(
-                allOf(withId(R.id.word_button),
-                        childAtPosition(
-                                allOf(withId(R.id.bottom_background),
-                                        childAtPosition(
-                                                withClassName(is("android.widget.RelativeLayout")),
-                                                1)),
-                                1),
+        ViewInteraction wordsNavItem = onView(
+                allOf(withId(R.id.navigation_words),
                         isDisplayed()));
-        fancyButton2.perform(click());
+        wordsNavItem.perform(click());
     }
 
     private static void assertTextInRecyclerViewText(int position, int recyclerView, int textView, String text) {
@@ -145,16 +139,10 @@ public class FavoriteTest {
     }
 
     private static void clickOnFavoriteFragment() {
-        ViewInteraction fancyButton4 = onView(
-                allOf(withId(R.id.favorite_button),
-                        childAtPosition(
-                                allOf(
-                                        childAtPosition(
-                                                withClassName(is("android.widget.RelativeLayout")),
-                                                1)),
-                                3),
+        ViewInteraction favoriteNavItem = onView(
+                allOf(withId(R.id.navigation_favorite),
                         isDisplayed()));
-        fancyButton4.perform(click());
+        favoriteNavItem.perform(click());
     }
 
     private static void clickRecyclerViewButton(int position,int recyclerviewId, int buttonId) {
