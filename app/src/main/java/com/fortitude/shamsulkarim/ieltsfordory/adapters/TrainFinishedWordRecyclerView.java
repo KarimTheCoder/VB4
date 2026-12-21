@@ -14,6 +14,7 @@ import com.fortitude.shamsulkarim.ieltsfordory.data.databases.GREWordDatabase;
 import com.fortitude.shamsulkarim.ieltsfordory.data.databases.IELTSWordDatabase;
 import com.fortitude.shamsulkarim.ieltsfordory.data.databases.SATWordDatabase;
 import com.fortitude.shamsulkarim.ieltsfordory.data.databases.TOEFLWordDatabase;
+import com.fortitude.shamsulkarim.ieltsfordory.ui.train.TrainFinishedActivity;
 import com.google.android.material.button.MaterialButton;
 
 import java.util.List;
@@ -57,9 +58,11 @@ public class TrainFinishedWordRecyclerView extends RecyclerView.Adapter<TrainFin
     @Override
     public void onBindViewHolder(@NonNull WordViewHolder holder, int position) {
 
-        holder.word.setText(words.get(position).getWord());
+        Word item = words.get(position);
+        holder.word.setText(item.getWord());
+        holder.unlearnButton.setText(TrainFinishedActivity.unlearnButtonLabel(item.getIsLearned()));
 
-        if(isTrue(words.get(position).getIsFavorite())){
+        if(isTrue(item.getIsFavorite())){
             holder.favorite.setIconResource(R.drawable.ic_favorite_icon_active);
         } else {
             holder.favorite.setIconResource(R.drawable.ic_favorite_icon);
@@ -107,84 +110,36 @@ public class TrainFinishedWordRecyclerView extends RecyclerView.Adapter<TrainFin
 
 
         private void setUnlearn(){
-            if (mostMistakenWord == null
-                    || mostMistakenWord.vocabularyType == null
-                    || mostMistakenWord.isLearned == null) {
+            if (mostMistakenWord == null || mostMistakenWord.vocabularyType == null) {
                 return;
             }
 
+            String nextState = TrainFinishedActivity.toggleLearnedState(mostMistakenWord.isLearned);
+            String label = TrainFinishedActivity.unlearnButtonLabel(nextState);
+
             if(mostMistakenWord.vocabularyType.equalsIgnoreCase("IELTS")){
-
-                if(isTrue(mostMistakenWord.isLearned)){
-
-                    mostMistakenWord.setIsLearned("false");
-                    ieltsWordDatabase.updateLearned(mostMistakenWord.position+"","false");
-                    unlearnButton.setText("Learn");
-
-
-
-                }else {
-
-                    mostMistakenWord.setIsLearned("true");
-                    unlearnButton.setText("Unlearn");
-                    ieltsWordDatabase.updateLearned(mostMistakenWord.position+"","true");
-                }
-
-
+                mostMistakenWord.setIsLearned(nextState);
+                ieltsWordDatabase.updateLearned(mostMistakenWord.position+"", nextState);
+                unlearnButton.setText(label);
             }
 
             if(mostMistakenWord.vocabularyType.equalsIgnoreCase("TOEFL")){
-
-                if(isTrue(mostMistakenWord.isLearned)){
-
-                    mostMistakenWord.setIsLearned("false");
-                    unlearnButton.setText("Learn");
-                    toeflWordDatabase.updateLearned(mostMistakenWord.position+"","false");
-
-                }else {
-                    mostMistakenWord.setIsLearned("true");
-                    unlearnButton.setText("Unlearn");
-                    toeflWordDatabase.updateLearned(mostMistakenWord.position+"","true");
-                }
-
-
+                mostMistakenWord.setIsLearned(nextState);
+                toeflWordDatabase.updateLearned(mostMistakenWord.position+"", nextState);
+                unlearnButton.setText(label);
             }
 
             if(mostMistakenWord.vocabularyType.equalsIgnoreCase("SAT")){
-
-                if(isTrue(mostMistakenWord.isLearned)){
-
-                    mostMistakenWord.setIsLearned("false");
-                    satWordDatabase.updateLearned(mostMistakenWord.position+"","false");
-                    unlearnButton.setText("Learn");
-
-                }else {
-                    mostMistakenWord.setIsLearned("true");
-                    unlearnButton.setText("Unlearn");
-                    satWordDatabase.updateLearned(mostMistakenWord.position+"","true");
-                }
-
-
+                mostMistakenWord.setIsLearned(nextState);
+                satWordDatabase.updateLearned(mostMistakenWord.position+"", nextState);
+                unlearnButton.setText(label);
             }
 
             if(mostMistakenWord.vocabularyType.equalsIgnoreCase("GRE")){
-
-                if(isTrue(mostMistakenWord.isLearned)){
-
-                    mostMistakenWord.setIsLearned("false");
-                    unlearnButton.setText("Learn");
-                    greWordDatabase.updateLearned(mostMistakenWord.position+"","false");
-
-                }else {
-
-                    mostMistakenWord.setIsLearned("true");
-                    unlearnButton.setText("Unlearn");
-                    greWordDatabase.updateLearned(mostMistakenWord.position+"","true");
-                }
-
-
+                mostMistakenWord.setIsLearned(nextState);
+                greWordDatabase.updateLearned(mostMistakenWord.position+"", nextState);
+                unlearnButton.setText(label);
             }
-
 
         }
         @Override
