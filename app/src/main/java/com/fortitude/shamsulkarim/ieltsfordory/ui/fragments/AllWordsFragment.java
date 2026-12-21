@@ -55,6 +55,15 @@ public class AllWordsFragment extends Fragment
         // Required empty public constructor
     }
 
+    public static final class AllWordsLogic {
+        private AllWordsLogic() {
+        }
+
+        public static int normalizeSelection(int selection) {
+            return (selection >= 0 && selection <= 2) ? selection : 0;
+        }
+    }
+
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container,
             Bundle savedInstanceState) {
@@ -83,7 +92,7 @@ public class AllWordsFragment extends Fragment
             prefs.setWordFirstVisiblePos(0);
             prefs.setWordFirstOffsetTop(0);
         } else {
-            selection = prefs.getPrevWordSelection();
+            selection = AllWordsLogic.normalizeSelection(prefs.getPrevWordSelection());
         }
 
         restoreScrollAfterLoad = true;
@@ -188,7 +197,8 @@ public class AllWordsFragment extends Fragment
         if (binding == null || adapter == null) {
             return;
         }
-        currentSelection = selection;
+        final int normalizedSelection = AllWordsLogic.normalizeSelection(selection);
+        currentSelection = normalizedSelection;
         final int requestId = ++loadGeneration;
         final boolean restoreScroll = restoreScrollAfterLoad;
         restoreScrollAfterLoad = false;
@@ -199,11 +209,11 @@ public class AllWordsFragment extends Fragment
                     ? existingRepository
                     : new VocabularyRepository(appContext);
             List<Word> loaded = new ArrayList<>();
-            if (selection == 0) {
+            if (normalizedSelection == 0) {
                 loaded.addAll(loadedRepository.getBeginnerVocabulary());
-            } else if (selection == 1) {
+            } else if (normalizedSelection == 1) {
                 loaded.addAll(loadedRepository.getIntermediateVocabulary());
-            } else if (selection == 2) {
+            } else if (normalizedSelection == 2) {
                 loaded.addAll(loadedRepository.getAdvanceVocabulary());
             }
             mainHandler.post(() -> {

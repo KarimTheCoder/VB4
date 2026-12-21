@@ -297,6 +297,9 @@ public class SettingActivity extends AppCompatActivity implements SignInAndSyncC
 
     @Override
     public void progressStatus(boolean isCompleted) {
+        if (binding == null || isFinishing() || isDestroyed()) {
+            return;
+        }
         binding.progressbar.setVisibility(isCompleted ? View.INVISIBLE : View.VISIBLE);
     }
 
@@ -312,5 +315,13 @@ public class SettingActivity extends AppCompatActivity implements SignInAndSyncC
         if (signInAndSync.getmAuth().getCurrentUser() != null) {
             updateUI();
         }
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (signInAndSync != null) {
+            signInAndSync.cleanup();
+        }
+        super.onDestroy();
     }
 }
