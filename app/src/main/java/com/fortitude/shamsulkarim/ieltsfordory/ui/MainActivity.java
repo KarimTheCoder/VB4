@@ -84,7 +84,7 @@ public class MainActivity extends AppCompatActivity {
 
         // Initialize bottom navigation
         bottomNavigationView = findViewById(R.id.bottom_navigation);
-        setupBottomNavigation();
+        setupBottomNavigation(savedInstanceState);
 
         // firebase auto sync
         if (firebaseRepository.isUserAuthenticated() && connected) {
@@ -152,7 +152,11 @@ public class MainActivity extends AppCompatActivity {
 
     }
 
-    private void setupBottomNavigation() {
+    public static boolean shouldSelectDefaultTab(boolean hasSavedState, boolean hasRestoredFragment) {
+        return !hasSavedState || !hasRestoredFragment;
+    }
+
+    private void setupBottomNavigation(Bundle savedInstanceState) {
         bottomNavigationView.setOnItemSelectedListener(item -> {
             Fragment selectedFragment = null;
             int itemId = item.getItemId();
@@ -179,8 +183,10 @@ public class MainActivity extends AppCompatActivity {
             return false;
         });
 
-        // Set default selection (Home)
-        bottomNavigationView.setSelectedItemId(R.id.navigation_home);
+        boolean hasRestoredFragment = getSupportFragmentManager().findFragmentById(R.id.frag) != null;
+        if (shouldSelectDefaultTab(savedInstanceState != null, hasRestoredFragment)) {
+            bottomNavigationView.setSelectedItemId(R.id.navigation_home);
+        }
     }
 
     private boolean isOnline() {

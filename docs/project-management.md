@@ -35,18 +35,17 @@ Defect counts exclude the verification passes in [Verification](#verification).
 
 | Status | Count |
 |---|---|
-| Open | 5 |
+| Open | 4 |
 | In progress | 0 |
 | Blocked | 1 |
 | Skipped | 8 |
-| Done | 34 |
+| Done | 35 |
 | Verification held | 17 |
 
 ### Needs attention
 
 - [VB4-010](#vb4-010) Sign-in sync can crash on dirty Firebase data
 - [VB4-053](#vb4-053) Accessibility gaps: touch targets under 48 dp, missing/awkward `contentDescription`s, and icon-only bottom nav
-- [VB4-063](#vb4-063) `MainActivity` recreates to `HomeFragment` while bottom nav highlights `Profile` after Theme change
 - [VB4-064](#vb4-064) Espresso UI tests (`FavoriteTest`, `UserFlowTest`, `pro.UserFlowTest`) fail on stale `childAtPosition` view matchers
 - [VB4-065](#vb4-065) `SettingViewModelInstrumentedTest` fails all 3 tests calling `LiveData.setValue` on a background thread
 - [VB4-019](#vb4-019) Last-answer leave race during the 200 ms finish delay
@@ -98,6 +97,7 @@ Defect counts exclude the verification passes in [Verification](#verification).
 - [VB4-059](#vb4-059) Train vocab dialog starts with every word unchecked
 - [VB4-061](#vb4-061) Settings Theme spinner leaves the dropdown open after a selection
 - [VB4-062](#vb4-062) TrainFinishedActivity `UNLEARN` silently fails on the first tap for Beginner and Advanced
+- [VB4-063](#vb4-063) `MainActivity` recreates to `HomeFragment` while bottom nav highlights `Profile` after Theme change
 
 ---
 
@@ -158,31 +158,6 @@ Home bottom nav still shows unlabeled icons. Words and Learned list speaker/favo
 - `app/src/main/res/layout/reminder_days.xml`  
 - `app/src/main/res/layout/fragment_profile_fragment.xml`  
 - `app/src/main/res/layout/image_from_server.xml`
-
----
-
-### VB4-063
-
-**`MainActivity` recreates to `HomeFragment` while bottom nav highlights `Profile` after Theme change**
-
-| Field | Value |
-|---|---|
-| Status | Open |
-| Priority | P2 |
-| Type | UI bug |
-| Device result | 2026-12-21 Pixel 4 pass: Back from Settings after `Night` switch showed Home cards with `Profile` selected and unclickable |
-
-**What happens**  
-`MainActivity.onCreate()` unconditionally calls `bottomNavigationView.setSelectedItemId(R.id.navigation_home)` even when `savedInstanceState != null` after a configuration/theme change. The listener loads `HomeFragment`, and Android then restores `BottomNavigationView`'s saved selected item (`navigation_profile`), leaving Home displayed while the `Profile` tab is highlighted and unresponsive until another tab is tapped first.
-
-**Reproduce**  
-Profile → Settings → Theme → `Night` → wait for recreation → tap the toolbar Back arrow (`Navigate up`) → inspect the screen and tap `Profile`.
-
-**Screenshots**  
-![Before: HomeFragment shown with Profile tab selected after Theme change](images/ui-test-2026-12-21/063_home_with_profile_selected.png)
-
-**Files**  
-- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/MainActivity.java`
 
 ---
 
@@ -1723,6 +1698,47 @@ On Pixel 4 with the rebuilt `freeDebug` build (all 13 JVM unit tests passing, ze
 - `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/train/TrainFinishedActivity.java`  
 - `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/adapters/TrainFinishedWordRecyclerView.java`  
 - `app/src/test/java/com/fortitude/shamsulkarim/ieltsfordory/ui/train/TrainFinishedActivityTest.java`
+
+---
+
+### VB4-063
+
+**`MainActivity` recreates to `HomeFragment` while bottom nav highlights `Profile` after Theme change**
+
+| Field | Value |
+|---|---|
+| Status | Done |
+| Priority | P2 |
+| Type | UI bug |
+| Device result | Fixed and retested on Pixel 4 |
+
+**What happens**  
+`MainActivity.onCreate()` unconditionally calls `bottomNavigationView.setSelectedItemId(R.id.navigation_home)` even when `savedInstanceState != null` after a configuration/theme change. The listener loads `HomeFragment`, and Android then restores `BottomNavigationView`'s saved selected item (`navigation_profile`), leaving Home displayed while the `Profile` tab is highlighted and unresponsive until another tab is tapped first.
+
+**Reproduce**  
+Profile → Settings → Theme → `Night` → wait for recreation → tap the toolbar Back arrow (`Navigate up`) → inspect the screen and tap `Profile`.
+
+**Fix**  
+`MainActivity.setupBottomNavigation(Bundle savedInstanceState)` now checks `shouldSelectDefaultTab(savedInstanceState != null, hasRestoredFragment)` and only selects `R.id.navigation_home` on a fresh launch (or if no fragment exists in `@id/frag`), allowing `FragmentManager` and `BottomNavigationView` to restore the active tab together after theme/configuration recreation. Added JUnit coverage in `MainActivityTest`.
+
+**Retest**  
+On Pixel 4 with the rebuilt `freeDebug` build (all 16 JVM unit tests passing, zero crashes in logcat):
+- Cold launch still opened `HomeFragment` with `Home` selected.
+- Profile → Settings → Theme `Night` → Back (`Navigate up`) recreated `MainActivity` on `ProfileFragment` (`Status`) with `Profile` selected in Night mode.
+- Switching `Home` → `Profile` after recreation loaded each fragment cleanly.
+- Profile → Settings → Theme `Day` → Back (`Navigate up`) stayed on `ProfileFragment` with `Profile` selected in Light mode.
+- Profile → Settings → `SAVE` still returned to `HomeFragment` with `Home` selected.
+
+**Screenshots**  
+![Before: HomeFragment shown with Profile tab selected after Theme change](images/ui-test-2026-12-21/063_home_with_profile_selected.png)  
+![Retest: ProfileFragment preserved with Profile selected in Night mode](images/ui-test-2026-12-21/063_retest_profile_night.png)  
+![Retest: Switching to Home in Night mode loads HomeFragment](images/ui-test-2026-12-21/063_retest_home_night.png)  
+![Retest: ProfileFragment preserved with Profile selected in Day mode](images/ui-test-2026-12-21/063_retest_profile_day.png)  
+![Retest: Settings SAVE returns to HomeFragment](images/ui-test-2026-12-21/063_retest_save_home.png)
+
+**Files**  
+- `app/src/main/java/com/fortitude/shamsulkarim/ieltsfordory/ui/MainActivity.java`  
+- `app/src/test/java/com/fortitude/shamsulkarim/ieltsfordory/ui/MainActivityTest.java`
 
 ---
 
